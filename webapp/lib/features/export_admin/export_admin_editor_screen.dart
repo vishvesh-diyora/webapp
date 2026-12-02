@@ -7,6 +7,7 @@ import 'package:webapp/features/export_admin/export_admin_reel_slot.dart';
 import 'package:webapp/features/export_admin/export_admin_ui.dart';
 import 'package:webapp/features/export_admin/export_github_service.dart';
 import 'package:webapp/features/export_admin/export_runtime_config.dart';
+import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 
 class _AdminSection {
@@ -59,10 +60,20 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
       data['socialLinks'] = _defaultSocial.map((e) => Map<String, dynamic>.from(e)).toList();
       _doc = _doc.updateBlockContent(1, data);
     }
+    if (_isProfileSite) {
+      final data = _block(1);
+      data.putIfAbsent('siteSections', () => SiteSectionConfig.defaults(_doc.type));
+      data.putIfAbsent('contactForm', () => <String, dynamic>{});
+      data.putIfAbsent('footer', () => <String, dynamic>{'body': '', 'note': ''});
+      _doc = _doc.updateBlockContent(1, data);
+    }
   }
 
   bool get _isCatalog =>
       _doc.type == CategoryType.ecommerce || _doc.type == CategoryType.restaurantMenu;
+
+  bool get _isProfileSite =>
+      _doc.type == CategoryType.businessProfile || _doc.type == CategoryType.portfolio;
 
   String get _titleKey {
     if (_doc.type == CategoryType.restaurantMenu) return 'restaurantName';
@@ -103,6 +114,42 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
       ]);
       return sections;
     }
+    if (_isProfileSite) {
+      final primary = _block(1);
+      final siteSections = SiteSectionConfig.mergeWithDefaults(primary, _doc.type);
+      final offerings = SiteSectionConfig.offeringsSource(siteSections, _doc.type);
+      final offeringsTitle = SiteSectionConfig.title(
+        siteSections,
+        SiteSectionConfig.offerings,
+        'Products / Services / Skills',
+      );
+      sections.addAll([
+        const _AdminSection(
+          'section_settings',
+          'Section visibility',
+          Icons.tune_rounded,
+          'Toggle sections & edit titles',
+        ),
+        if (_doc.type == CategoryType.businessProfile)
+          _AdminSection('banners', 'Banners', Icons.view_carousel_outlined, _listSubtitle(1, 'banners')),
+        _AdminSection(
+          '${offerings.block}:${offerings.key}',
+          offeringsTitle,
+          Icons.handyman_outlined,
+          _listSubtitle(offerings.block, offerings.key),
+        ),
+        _AdminSection('2:testimonials', 'Testimonials', Icons.rate_review_outlined, _listSubtitle(2, 'testimonials')),
+        _AdminSection('2:offersDiscounts', 'Offers & discounts', Icons.local_offer_outlined, _listSubtitle(2, 'offersDiscounts')),
+        if (_doc.type == CategoryType.businessProfile)
+          _AdminSection('3:branches', 'Our branches', Icons.store_mall_directory_outlined, _listSubtitle(3, 'branches')),
+        _AdminSection('3:awards', 'Awards & achievements', Icons.emoji_events_outlined, _listSubtitle(3, 'awards')),
+        if (_doc.type == CategoryType.portfolio)
+          _AdminSection('3:projects', 'Projects', Icons.work_outline, _listSubtitle(3, 'projects')),
+        const _AdminSection('contact_form', 'Contact form', Icons.chat_outlined, 'WhatsApp submit message'),
+        const _AdminSection('footer_form', 'Footer', Icons.vertical_align_bottom_outlined, 'Footer text'),
+      ]);
+      return sections;
+    }
     for (final type in [1, 2, 3]) {
       final data = _block(type);
       for (final entry in data.entries) {
@@ -121,6 +168,11 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
       }
     }
     return sections;
+  }
+
+  String _listSubtitle(int block, String key) {
+    final n = _list(block, key).length;
+    return n == 0 ? 'No items yet' : '$n items';
   }
 
   String _label(String key) {
@@ -272,6 +324,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
 
   Widget _sectionBody(bool wide) {
     if (_sectionId == 'profile') return _profileForm();
+    if (_sectionId == 'section_settings') return _sectionSettingsForm();
+    if (_sectionId == 'contact_form') return _contactFormSettings();
+    if (_sectionId == 'footer_form') return _footerFormSettings();
     final list = _sectionList();
     final editor = _editIndex == null
         ? _emptyEditor()
@@ -314,6 +369,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
 
   Widget _sectionList() {
     final id = _sectionId!;
+    if (id == 'section_settings' || id == 'contact_form' || id == 'footer_form') {
+      return const SizedBox.shrink();
+    }
     if (id == 'social') return _socialList();
     if (id == 'banners') return _bannerList();
     if (id == 'categories') return _categoryList();
@@ -738,8 +796,184 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     return blank;
   }
 
+  Widget _sectionSettingsForm() {
+    final primary = _block(1);
+    final sections = SiteSectionConfig.mergeWithDefaults(primary, _doc.type);
+  final keys = [
+      if (_doc.type == CategoryType.businessProfile) SiteSectionConfig.banners,
+      SiteSectionConfig.about,
+      SiteSectionConfig.offerings,
+      SiteSectionConfig.testimonials,
+      SiteSectionConfig.offers,
+      SiteSectionConfig.branches,
+      SiteSectionConfig.awards,
+      SiteSectionConfig.contact,
+      SiteSectionConfig.footer,
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        for (final key in keys) ...[
+          if (key == SiteSectionConfig.branches && _doc.type == CategoryType.portfolio)
+            const SizedBox.shrink()
+          else ...[
+            SwitchListTile(
+              title: Text(_label(key)),
+              value: SiteSectionConfig.enabled(sections, key),
+              onChanged: (on) {
+                final row = Map<String, dynamic>.from(sections[key] as Map? ?? {});
+                row['enabled'] = on;
+                sections[key] = row;
+                final next = _block(1);
+                next['siteSections'] = sections;
+                _setBlock(1, next);
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, right: 4, bottom: 12),
+              child: TextField(
+                decoration: exportAdminInputDecoration(context, 'Section title'),
+                controller: TextEditingController(
+                  text: SiteSectionConfig.title(sections, key, _label(key)),
+                ),
+                onChanged: (v) {
+                  final row = Map<String, dynamic>.from(sections[key] as Map? ?? {});
+                  row['title'] = v;
+                  sections[key] = row;
+                  final next = _block(1);
+                  next['siteSections'] = sections;
+                  _setBlock(1, next);
+                },
+              ),
+            ),
+          ],
+        ],
+        if (_doc.type == CategoryType.businessProfile) ...[
+          const Divider(),
+          Text('Offerings list key', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Text(
+            'Use services (block 2), skills, products, etc. Advanced: block 2 or 3 + JSON key.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: 8),
+        TextField(
+          decoration: exportAdminInputDecoration(context, 'List block (1, 2, or 3)'),
+          controller: TextEditingController(
+            text: '${(sections[SiteSectionConfig.offerings] as Map?)?['listBlock'] ?? 2}',
+          ),
+          keyboardType: TextInputType.number,
+          onChanged: (v) {
+            final row = Map<String, dynamic>.from(sections[SiteSectionConfig.offerings] as Map? ?? {});
+            row['listBlock'] = int.tryParse(v) ?? 2;
+            sections[SiteSectionConfig.offerings] = row;
+            final next = _block(1);
+            next['siteSections'] = sections;
+            _setBlock(1, next);
+          },
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          decoration: exportAdminInputDecoration(context, 'List key (e.g. services, skills, products)'),
+          controller: TextEditingController(
+            text: (sections[SiteSectionConfig.offerings] as Map?)?['listKey'] as String? ?? 'services',
+          ),
+          onChanged: (v) {
+            final row = Map<String, dynamic>.from(sections[SiteSectionConfig.offerings] as Map? ?? {});
+            row['listKey'] = v.trim();
+            sections[SiteSectionConfig.offerings] = row;
+            final next = _block(1);
+            next['siteSections'] = sections;
+            _setBlock(1, next);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _contactFormSettings() {
+    final primary = _block(1);
+    final form = Map<String, dynamic>.from(primary['contactForm'] as Map? ?? {});
+    void commit() {
+      final next = _block(1);
+      next['contactForm'] = form;
+      _setBlock(1, next);
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        TextField(
+          decoration: exportAdminInputDecoration(context, 'Submit button label'),
+          controller: TextEditingController(text: form['submitLabel'] as String? ?? 'Send via WhatsApp'),
+          onChanged: (v) {
+            form['submitLabel'] = v;
+            commit();
+          },
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          decoration: exportAdminInputDecoration(
+            context,
+            'WhatsApp message template',
+          ),
+          maxLines: 6,
+          controller: TextEditingController(
+            text: form['messageTemplate'] as String? ??
+                'Name: {{name}}\nPhone: {{phone}}\nEmail: {{email}}\n\n{{message}}',
+          ),
+          onChanged: (v) {
+            form['messageTemplate'] = v;
+            commit();
+          },
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Placeholders: {{name}}, {{phone}}, {{email}}, {{message}}. WhatsApp number comes from Profile.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _footerFormSettings() {
+    final primary = _block(1);
+    final footer = Map<String, dynamic>.from(primary['footer'] as Map? ?? {});
+    void commit() {
+      final next = _block(1);
+      next['footer'] = footer;
+      _setBlock(1, next);
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        TextField(
+          decoration: exportAdminInputDecoration(context, 'Footer body'),
+          maxLines: 3,
+          controller: TextEditingController(text: footer['body'] as String? ?? ''),
+          onChanged: (v) {
+            footer['body'] = v;
+            commit();
+          },
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          decoration: exportAdminInputDecoration(context, 'Footer note (optional)'),
+          maxLines: 2,
+          controller: TextEditingController(text: footer['note'] as String? ?? ''),
+          onChanged: (v) {
+            footer['note'] = v;
+            commit();
+          },
+        ),
+      ],
+    );
+  }
+
   String _itemTitle(Map<String, dynamic> item) {
-    for (final k in ['name', 'title', 'platform', 'degree', 'quote']) {
+    for (final k in ['name', 'title', 'platform', 'degree', 'quote', 'review', 'text']) {
       final v = item[k];
       if (v is String && v.isNotEmpty) return v;
     }
@@ -747,7 +981,7 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
   }
 
   String _itemSubtitle(Map<String, dynamic> item) {
-    for (final k in ['category', 'role', 'description', 'url', 'address']) {
+    for (final k in ['category', 'role', 'description', 'url', 'address', 'badge', 'location']) {
       final v = item[k];
       if (v is String && v.isNotEmpty) return v;
     }

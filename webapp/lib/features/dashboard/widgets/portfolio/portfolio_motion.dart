@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:webapp/features/dashboard/models/category_template.dart';
+import 'package:webapp/features/templates/preview/portfolio/portfolio_profile_trailing.dart';
+import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
 
 /// Unique motion preset per portfolio template.
 enum PortfolioMotion {
@@ -238,6 +240,10 @@ Widget buildAnimatedPortfolio({
 }) {
   final blocks = List<WebsiteContentBlock>.from(template.data)
     ..sort((a, b) => a.seqId.compareTo(b.seqId));
+  final primary = template.blockByContentType(1)?.contentData ?? const {};
+  final sections = SiteSectionConfig.mergeWithDefaults(primary, template.type);
+  final showTestimonials =
+      SiteSectionConfig.enabled(sections, SiteSectionConfig.testimonials);
   var idx = 0;
   return Container(
     color: Colors.transparent,
@@ -245,29 +251,37 @@ Widget buildAnimatedPortfolio({
       padding: EdgeInsets.zero,
       physics: const ClampingScrollPhysics(),
       children: [
-      for (final block in blocks)
-        switch (block.contentType) {
-          ContentType.banners => PortfolioMotionLayer(
-              motion: motion,
-              index: idx++,
-              compact: compact,
-              child: profile(compact),
-            ),
-          ContentType.categories => PortfolioMotionLayer(
-              motion: motion,
-              index: idx++,
-              compact: compact,
-              child: testimonials(compact),
-            ),
-          ContentType.products => PortfolioMotionLayer(
-              motion: motion,
-              index: idx++,
-              compact: compact,
-              child: projects(compact),
-            ),
-          _ => const SizedBox.shrink(),
-        },
-    ],
+        for (final block in blocks)
+          switch (block.contentType) {
+            ContentType.banners => PortfolioMotionLayer(
+                motion: motion,
+                index: idx++,
+                compact: compact,
+                child: profile(compact),
+              ),
+            ContentType.categories => showTestimonials
+                ? PortfolioMotionLayer(
+                    motion: motion,
+                    index: idx++,
+                    compact: compact,
+                    child: testimonials(compact),
+                  )
+                : const SizedBox.shrink(),
+            ContentType.products => PortfolioMotionLayer(
+                motion: motion,
+                index: idx++,
+                compact: compact,
+                child: projects(compact),
+              ),
+            _ => const SizedBox.shrink(),
+          },
+        PortfolioMotionLayer(
+          motion: motion,
+          index: idx,
+          compact: compact,
+          child: portfolioProfileTrailing(template, compact),
+        ),
+      ],
     ),
   );
 }

@@ -1,4 +1,5 @@
 import 'package:webapp/core/domain/category_type.dart';
+import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 
 /// Builds default [contentData] maps per category and content type.
@@ -78,6 +79,16 @@ abstract final class DefaultContentFactory {
           {'label': 'View Work', 'url': '#projects', 'style': 'primary'},
           {'label': 'Contact', 'url': '#contact', 'style': 'outline'},
         ],
+        'siteSections': _siteSections(CategoryType.portfolio),
+        'contactForm': {
+          'submitLabel': 'Send via WhatsApp',
+          'messageTemplate':
+              'Hi, I found your portfolio.\nName: {{name}}\nPhone: {{phone}}\nEmail: {{email}}\n\n{{message}}',
+        },
+        'footer': {
+          'body': '© Maya Chen — Digital Artist & Creative Director',
+          'note': 'Open to freelance and full-time collaborations worldwide.',
+        },
         'theme': _variantTheme(variant),
       };
 
@@ -98,7 +109,20 @@ abstract final class DefaultContentFactory {
             'description': 'Character art, environments, and UI for AAA titles.',
           },
         ],
-        'skills': ['Brand Identity', 'Illustration', 'Motion Design', 'Art Direction'],
+        'skills': [
+          'Brand Identity',
+          'Illustration',
+          'Motion Design',
+          'Art Direction',
+          'UI/UX Design',
+          '3D & Procedural Art',
+          'Campaign Creative',
+          'Typography',
+        ],
+        'offersDiscounts': [
+          {'badge': '15% OFF', 'text': 'First brand identity package — limited slots each month.'},
+          {'badge': 'BUNDLE', 'text': 'Illustration + motion reel package at a fixed project rate.'},
+        ],
         'education': [
           {
             'degree': 'BFA Visual Communication',
@@ -108,17 +132,23 @@ abstract final class DefaultContentFactory {
         ],
         'testimonials': [
           {
-            'quote':
-                'Maya transformed our brand identity with artwork that feels alive.',
+            'name': 'Sarah Okonkwo',
+            'review': 'Maya transformed our brand identity with artwork that feels alive and on-message.',
+            'quote': 'Maya transformed our brand identity with artwork that feels alive and on-message.',
             'author': 'Sarah Okonkwo',
-            'role': 'CMO, Lumina Studios',
             'rating': 5,
           },
           {
-            'quote': 'Visionary, professional, and detail-oriented.',
+            'name': 'James Rivera',
+            'review': 'Visionary, professional, and detail-oriented — delivered ahead of schedule.',
+            'quote': 'Visionary, professional, and detail-oriented — delivered ahead of schedule.',
             'author': 'James Rivera',
-            'role': 'Lead Producer, PixelForge',
             'rating': 5,
+          },
+          {
+            'name': 'Elena Voss',
+            'review': 'The portfolio site and case studies doubled our creative inquiries.',
+            'rating': 4,
           },
         ],
         'theme': _variantTheme(variant),
@@ -151,6 +181,28 @@ abstract final class DefaultContentFactory {
         'gallery': [
           {'image': 'assets/images/gallery-1.jpg', 'caption': 'Studio work'},
           {'image': 'assets/images/gallery-2.jpg', 'caption': 'Exhibition'},
+          {'image': 'assets/images/gallery-3.jpg', 'caption': 'Sketchbook'},
+        ],
+        'awards': [
+          {
+            'text': 'AIGA Regional Merit — Brand Systems 2025',
+            'image': 'assets/images/project-1.jpg',
+          },
+          {
+            'text': 'Behance Featured — Motion & Illustration',
+          },
+          {
+            'text': 'CommArts Interactive Annual — Game UI',
+            'image': 'assets/images/project-3.jpg',
+          },
+        ],
+        'branches': [
+          {
+            'name': 'San Francisco Studio',
+            'address': 'Mission District',
+            'location': 'San Francisco, CA',
+            'phone': '+1 (415) 555-0100',
+          },
         ],
         'theme': _variantTheme(variant),
       };
@@ -158,6 +210,20 @@ abstract final class DefaultContentFactory {
   static Map<String, dynamic> _businessPrimary(int variant) => {
         'businessName': 'Northline Studio',
         'tagline': 'Strategy, design, and digital growth',
+        'banners': [
+          {
+            'image':
+                'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1200&auto=format&fit=crop&q=80',
+          },
+          {
+            'image':
+                'https://images.unsplash.com/photo-1497215728101-856f065851b8?w=1200&auto=format&fit=crop&q=80',
+          },
+          {
+            'image':
+                'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=1200&auto=format&fit=crop&q=80',
+          },
+        ],
         'logo': 'assets/images/logo.png',
         'address': '120 Market Street, San Francisco, CA 94105',
         'phone': '+1 (415) 555-0188',
@@ -171,6 +237,16 @@ abstract final class DefaultContentFactory {
           {'platform': 'Twitter', 'url': 'https://twitter.com', 'icon': 'twitter'},
           {'platform': 'LinkedIn', 'url': 'https://linkedin.com', 'icon': 'linkedin'},
         ],
+        'siteSections': _siteSections(CategoryType.businessProfile),
+        'contactForm': {
+          'submitLabel': 'Send via WhatsApp',
+          'messageTemplate':
+              'Hello Northline Studio,\nName: {{name}}\nPhone: {{phone}}\nEmail: {{email}}\n\n{{message}}',
+        },
+        'footer': {
+          'body': 'Northline Studio — Strategy, design, and digital growth',
+          'note': 'Mon–Fri 9am–6pm PT · hello@northline.studio',
+        },
         'theme': _variantTheme(variant),
       };
 
@@ -178,9 +254,15 @@ abstract final class DefaultContentFactory {
         'about':
             'Northline Studio partners with ambitious brands to build memorable digital experiences.',
         'services': [
-          {'title': 'Brand Strategy', 'description': 'Positioning, messaging, and identity systems.'},
-          {'title': 'Web Design', 'description': 'High-converting marketing and product sites.'},
-          {'title': 'Growth Marketing', 'description': 'SEO, content, and paid acquisition.'},
+          {'title': 'Brand Strategy', 'description': 'Positioning, messaging, and identity systems for growth-stage companies.'},
+          {'title': 'Web Design', 'description': 'High-converting marketing and product sites with measurable funnels.'},
+          {'title': 'Growth Marketing', 'description': 'SEO, content, paid acquisition, and lifecycle email.'},
+          {'title': 'Product UI', 'description': 'Design systems, prototypes, and developer handoff.'},
+          {'title': 'Content Studio', 'description': 'Photography, short-form video, and social asset packs.'},
+        ],
+        'offersDiscounts': [
+          {'badge': 'NEW CLIENT', 'text': '20% off your first brand sprint when you book before month end.'},
+          {'badge': 'FREE AUDIT', 'text': 'Complimentary 30-minute website conversion review for qualified leads.'},
         ],
         'achievements': [
           {'title': '120+ Launches', 'value': '2019—2026'},
@@ -188,9 +270,21 @@ abstract final class DefaultContentFactory {
         ],
         'testimonials': [
           {
-            'quote': 'They delivered a site that doubled our inbound leads.',
+            'name': 'Priya Mehta',
+            'review': 'They delivered a site that doubled our inbound leads within a quarter.',
+            'quote': 'They delivered a site that doubled our inbound leads within a quarter.',
             'author': 'Priya Mehta',
-            'role': 'CEO, Bloom Health',
+            'rating': 5,
+          },
+          {
+            'name': 'Daniel Cho',
+            'review': 'Clear process, sharp creative, and engineering that matched our stack.',
+            'rating': 5,
+          },
+          {
+            'name': 'Rina Alvarez',
+            'review': 'Our rebrand and launch campaign outperformed every prior year.',
+            'rating': 4,
           },
         ],
         'team': [
@@ -205,22 +299,47 @@ abstract final class DefaultContentFactory {
           {'image': 'assets/images/gallery-2.jpg', 'title': 'Workshop'},
         ],
         'products': [
-          {'name': 'Brand Sprint', 'price': '\$2,500', 'image': 'assets/images/product-1.jpg'},
+          {'name': 'Brand Sprint', 'price': '\$2,500', 'image': 'assets/images/product-1.jpg', 'description': '2-week positioning + identity starter kit.'},
+          {'name': 'Site Launch', 'price': '\$4,800', 'image': 'assets/images/product-2.jpg', 'description': 'Marketing site design, build, and analytics setup.'},
         ],
         'branches': [
           {
             'name': 'San Francisco HQ',
-            'address': '120 Market Street',
+            'address': '120 Market Street, Suite 400',
+            'location': 'San Francisco, CA 94105',
             'phone': '+1 (415) 555-0188',
           },
           {
             'name': 'Austin Studio',
-            'address': '400 Congress Ave',
+            'address': '400 Congress Ave, Floor 12',
+            'location': 'Austin, TX 78701',
             'phone': '+1 (512) 555-0144',
+          },
+          {
+            'name': 'Remote',
+            'address': 'By appointment',
+            'location': 'US & EU time zones',
+            'phone': '+1 (415) 555-0188',
+          },
+        ],
+        'awards': [
+          {
+            'text': 'Clutch Top B2B Agency — San Francisco 2025',
+            'image': 'assets/images/gallery-1.jpg',
+          },
+          {
+            'text': 'Webby Honoree — Brand & Marketing',
+          },
+          {
+            'text': '120+ successful product launches since 2019',
+            'image': 'assets/images/gallery-2.jpg',
           },
         ],
         'theme': _variantTheme(variant),
       };
+
+  static Map<String, dynamic> _siteSections(int categoryType) =>
+      Map<String, dynamic>.from(SiteSectionConfig.defaults(categoryType));
 
   static Map<String, dynamic> _giftPrimary(int variant) => {
         'title': 'A Special Surprise',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webapp/features/dashboard/models/portfolio_content.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_helpers.dart';
+import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_motion.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_social_bar.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
@@ -32,7 +33,15 @@ class JsonPortfolioVariantDesign extends StatelessWidget {
         compact: compact,
         motion: _motion(theme.animation),
         profile: (c) => _layoutForVariant(variant, c),
-        testimonials: (c) => _section(c, 'Testimonials', _testimonials(c)),
+        testimonials: (c) => _section(
+              c,
+              SiteSectionConfig.title(
+                SiteSectionConfig.mergeWithDefaults(_primary, document.type),
+                SiteSectionConfig.testimonials,
+                'Testimonials',
+              ),
+              _testimonials(c),
+            ),
         projects: (c) => _section(c, 'Projects', _projects(c, variant)),
       ),
     );
@@ -405,9 +414,11 @@ class JsonPortfolioVariantDesign extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                PortfolioDesignHelpers.starRating(item.rating, color: theme.accent, size: c ? 14 : 16),
+                SizedBox(height: c ? 8 : 10),
                 Text(item.quote, style: theme.body(c)),
                 SizedBox(height: c ? 6 : 8),
-                Text('— ${item.author}', style: theme.body(c, size: 11).copyWith(color: theme.primary)),
+                Text(item.author, style: theme.body(c, size: 11).copyWith(color: theme.primary)),
               ],
             ),
           ),

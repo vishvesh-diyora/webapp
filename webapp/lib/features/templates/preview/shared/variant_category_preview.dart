@@ -13,6 +13,8 @@ import 'package:webapp/features/templates/preview/shared/catalog_product_grid.da
 import 'package:webapp/features/templates/preview/shared/catalog_product_reels_carousel.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_product_utils.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_store_footer.dart';
+import 'package:webapp/features/templates/preview/shared/profile_site_sections.dart';
+import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
 import 'package:webapp/features/templates/preview/shared/site_image.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_avatar.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
@@ -446,21 +448,22 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     required bool isCatalogType,
     required List<Map<String, dynamic>> catalogItems,
   }) {
-    final usesStoreFooter = isCatalogType ||
-        widget.document.type == CategoryType.businessProfile;
+    final isBusiness = widget.document.type == CategoryType.businessProfile;
+    final businessBannersOn = isBusiness && _showBusinessBanners(primary);
+    final usesStoreFooter = isCatalogType;
     final sections = <Widget>[
       if (theme.navStyle != 'bottom' && (theme.navStyle != 'sidebar' || widget.mobileLayout))
         SiteNavBar(
           theme: theme,
           title: title,
-          subtitle: isCatalogType ? tagline : null,
+          subtitle: isCatalogType || businessBannersOn ? tagline : null,
           compact: widget.compact,
           mobileLayout: widget.mobileLayout,
           logo: logo,
           onSearchTap: isCatalogType ? _openCatalogSearch : null,
         ),
-      if (isCatalogType) _catalogBanners(primary, theme),
-      if (!isCatalogType)
+      if (isCatalogType || businessBannersOn) _catalogBanners(primary, theme),
+      if (!isCatalogType && !businessBannersOn)
         SiteHero(
           theme: theme,
           title: title,
@@ -479,12 +482,14 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
           theme: theme,
           cart: cart,
         )
+      else if (isBusiness)
+        ProfileSiteSections(
+          document: widget.document,
+          compact: widget.compact,
+          theme: theme,
+        )
       else ...[
         _block(widget.secondaryTitle, _secondary(secondary, theme, theme.secondaryLayout), theme),
-        if (widget.document.type == CategoryType.businessProfile && _list(secondary, keys: ['team']).isNotEmpty)
-          _block('Team', _team(secondary, theme), theme),
-        if (widget.document.type == CategoryType.businessProfile && _achievements(secondary).isNotEmpty)
-          _block('Achievements', _achievementRow(secondary, theme), theme),
         _block(widget.tertiaryTitle, _tertiary(tertiary, theme, theme.tertiaryLayout, cart), theme),
       ],
       if (usesStoreFooter)
@@ -498,6 +503,13 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     }
 
     return ListView(padding: EdgeInsets.zero, children: sections);
+  }
+
+  bool _showBusinessBanners(Map<String, dynamic> primary) {
+    final sections = SiteSectionConfig.mergeWithDefaults(primary, CategoryType.businessProfile);
+    if (!SiteSectionConfig.enabled(sections, SiteSectionConfig.banners)) return false;
+    final banners = (primary['banners'] as List?)?.whereType<Map<String, dynamic>>() ?? const [];
+    return banners.any((b) => (b['image'] as String? ?? '').trim().isNotEmpty);
   }
 
   Widget _catalogBanners(Map<String, dynamic> primary, LayoutTheme theme) {
