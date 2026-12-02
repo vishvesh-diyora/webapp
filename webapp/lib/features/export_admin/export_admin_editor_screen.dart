@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import 'package:webapp/core/domain/category_type.dart';
 import 'package:webapp/features/export_admin/export_admin_media_field.dart';
 import 'package:webapp/features/export_admin/export_admin_reel_slot.dart';
+import 'package:webapp/core/social/social_platforms.dart';
 import 'package:webapp/features/export_admin/export_admin_ui.dart';
 import 'package:webapp/features/export_admin/export_github_service.dart';
 import 'package:webapp/features/export_admin/export_runtime_config.dart';
@@ -42,12 +43,12 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
   final _picker = ImagePicker();
   final _uuid = const Uuid();
 
-  static const _defaultSocial = [
-    {'platform': 'Instagram', 'url': '', 'icon': 'instagram'},
-    {'platform': 'Facebook', 'url': '', 'icon': 'facebook'},
-    {'platform': 'Twitter', 'url': '', 'icon': 'twitter'},
-    {'platform': 'LinkedIn', 'url': '', 'icon': 'linkedin'},
-    {'platform': 'YouTube', 'url': '', 'icon': 'youtube'},
+  static final _defaultSocial = [
+    SocialPlatforms.jsonEntry(SocialPlatforms.instagram),
+    SocialPlatforms.jsonEntry(SocialPlatforms.facebook),
+    SocialPlatforms.jsonEntry(SocialPlatforms.twitter),
+    SocialPlatforms.jsonEntry(SocialPlatforms.linkedin),
+    SocialPlatforms.jsonEntry(SocialPlatforms.youtube),
   ];
 
   @override
@@ -58,6 +59,11 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     if (links.isEmpty) {
       final data = _block(1);
       data['socialLinks'] = _defaultSocial.map((e) => Map<String, dynamic>.from(e)).toList();
+      _doc = _doc.updateBlockContent(1, data);
+    }
+    if (_isCatalog) {
+      final data = _block(1);
+      data.putIfAbsent('currency', () => r'$');
       _doc = _doc.updateBlockContent(1, data);
     }
     if (_isProfileSite) {
@@ -239,39 +245,39 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    return Theme(
-      data: theme.copyWith(
-        listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
-      ),
-      child: Scaffold(
-        backgroundColor: theme.colorScheme.surfaceContainerLowest,
-        appBar: AppBar(
-          leading: _sectionId == null
-              ? null
-              : IconButton(icon: const Icon(Icons.arrow_back), onPressed: _back),
-          title: Text(_sectionId == null ? 'Admin' : _sectionTitle(_sectionId!)),
-          actions: [
-            if (_saving)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: FilledButton(
-                  onPressed: _save,
-                  child: const Text('Save'),
-                ),
-              ),
-          ],
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      appBar: AppBar(
+        leading: _sectionId == null
+            ? null
+            : IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: _back),
+        title: Text(_sectionId == null ? 'Content admin' : _sectionTitle(_sectionId!)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: theme.dividerColor),
         ),
-        body: _sectionId == null
-            ? _home()
-            : _sectionBody(wide),
+        actions: [
+          if (_saving)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: FilledButton.icon(
+                onPressed: _save,
+                icon: const Icon(Icons.cloud_done_outlined, size: 18),
+                label: const Text('Save changes'),
+              ),
+            ),
+        ],
       ),
+      body: _sectionId == null
+          ? _home()
+          : _sectionBody(wide),
     );
   }
 
@@ -284,39 +290,21 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
 
   Widget _home() {
     final sections = _sections;
+    final name = _doc.name.isEmpty ? 'Your website' : _doc.name;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Text(
-          _doc.name.isEmpty ? 'Website' : _doc.name,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        ExportAdminHomeHeader(
+          siteName: name,
+          categoryLabel: CategoryType.label(_doc.type),
+          sectionCount: sections.length,
         ),
-        const SizedBox(height: 4),
-        Text(
-          CategoryType.label(_doc.type),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
-        const SizedBox(height: 16),
         for (final section in sections)
-          Card(
-            elevation: 0,
-            margin: const EdgeInsets.only(bottom: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(section.icon, color: Theme.of(context).colorScheme.onPrimaryContainer),
-              ),
-              title: Text(section.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(section.subtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _openSection(section.id),
-            ),
+          ExportAdminHomeTile(
+            icon: section.icon,
+            title: section.title,
+            subtitle: section.subtitle,
+            onTap: () => _openSection(section.id),
           ),
       ],
     );
@@ -336,34 +324,31 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
       return list;
     }
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(width: 360, child: list),
-        const VerticalDivider(width: 1),
-        Expanded(child: editor),
+        SizedBox(
+          width: 360,
+          child: ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: list,
+          ),
+        ),
+        const VerticalDivider(width: 1, thickness: 1),
+        Expanded(
+          child: ColoredBox(
+            color: Colors.white,
+            child: editor,
+          ),
+        ),
       ],
     );
   }
 
   Widget _emptyEditor() {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.touch_app_outlined, size: 48, color: theme.colorScheme.outline),
-            const SizedBox(height: 12),
-            Text('Select an item to edit', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            Text(
-              'Choose a row on the left, or tap Add to create something new.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
+    return const ExportAdminEmptyState(
+      icon: Icons.touch_app_outlined,
+      title: 'Select an item to edit',
+      message: 'Choose a row on the left, or tap Add to create something new.',
     );
   }
 
@@ -397,19 +382,13 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     Widget? leading,
     bool selected = false,
   }) {
-    return ListTile(
-      selected: selected,
+    return ExportAdminEntityRow(
+      title: title,
+      subtitle: subtitle,
       leading: leading,
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(icon: const Icon(Icons.edit_outlined), onPressed: onEdit),
-          IconButton(icon: const Icon(Icons.delete_outline), onPressed: onDelete),
-        ],
-      ),
-      onTap: onEdit,
+      selected: selected,
+      onEdit: onEdit,
+      onDelete: onDelete,
     );
   }
 
@@ -417,7 +396,7 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     final links = _list(1, 'socialLinks');
     return _listScaffold(
       onAdd: () {
-        links.add({'platform': 'Link', 'url': '', 'icon': 'link'});
+        links.add(SocialPlatforms.jsonEntry(SocialPlatforms.instagram));
         _writeList(1, 'socialLinks', links);
         setState(() => _editIndex = links.length - 1);
       },
@@ -445,14 +424,13 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     final item = links[index];
     return _formPad(
       children: [
-        TextField(
-          decoration: exportAdminInputDecoration(context, 'Platform'),
-          controller: TextEditingController(text: item['platform'] as String? ?? ''),
-          onChanged: (v) {
-            item['platform'] = v;
-            item['icon'] = v.toLowerCase();
+        ExportAdminSocialPlatformField(
+          value: SocialPlatforms.normalizeId(item['icon'] as String? ?? item['platform'] as String?),
+          onChanged: (platformId) {
+            SocialPlatforms.applyPlatformToMap(item, platformId);
             links[index] = item;
             _writeList(1, 'socialLinks', links);
+            setState(() {});
           },
         ),
         const SizedBox(height: 12),
@@ -1054,11 +1032,18 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     final p = _block(1);
     final name = p[_titleKey] as String? ?? _doc.name;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       children: [
-        Row(
-          children: [
-            ExportAdminEditableImage(
+        ExportAdminSectionCard(
+          icon: Icons.storefront_outlined,
+          title: 'Store profile',
+          subtitle: 'Logo, name, and contact details',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  ExportAdminEditableImage(
               imageUrl: _doc.logo.isEmpty ? p['logo'] as String? : _doc.logo,
               width: 72,
               height: 72,
@@ -1084,55 +1069,70 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        TextField(
-          decoration: exportAdminInputDecoration(context, 'Tagline'),
-          controller: TextEditingController(text: p['tagline'] as String? ?? ''),
-          onChanged: (v) {
-            final next = _block(1);
-            next['tagline'] = v;
-            _setBlock(1, next);
-          },
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          decoration: exportAdminInputDecoration(context, 'Phone'),
-          controller: TextEditingController(text: p['phone'] as String? ?? ''),
-          onChanged: (v) {
-            final next = _block(1);
-            next['phone'] = v;
-            _setBlock(1, next);
-          },
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          decoration: exportAdminInputDecoration(context, 'Email'),
-          controller: TextEditingController(text: p['email'] as String? ?? ''),
-          onChanged: (v) {
-            final next = _block(1);
-            next['email'] = v;
-            _setBlock(1, next);
-          },
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          decoration: exportAdminInputDecoration(context, 'Address'),
-          controller: TextEditingController(text: p['address'] as String? ?? ''),
-          onChanged: (v) {
-            final next = _block(1);
-            next['address'] = v;
-            _setBlock(1, next);
-          },
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          decoration: exportAdminInputDecoration(context, 'WhatsApp'),
-          controller: TextEditingController(text: p['whatsapp'] as String? ?? ''),
-          onChanged: (v) {
-            final next = _block(1);
-            next['whatsapp'] = v;
-            _setBlock(1, next);
-          },
+              const SizedBox(height: 14),
+              TextField(
+                decoration: exportAdminInputDecoration(context, 'Tagline'),
+                controller: TextEditingController(text: p['tagline'] as String? ?? ''),
+                onChanged: (v) {
+                  final next = _block(1);
+                  next['tagline'] = v;
+                  _setBlock(1, next);
+                },
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                decoration: exportAdminInputDecoration(context, 'Phone'),
+                controller: TextEditingController(text: p['phone'] as String? ?? ''),
+                onChanged: (v) {
+                  final next = _block(1);
+                  next['phone'] = v;
+                  _setBlock(1, next);
+                },
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                decoration: exportAdminInputDecoration(context, 'Email'),
+                controller: TextEditingController(text: p['email'] as String? ?? ''),
+                onChanged: (v) {
+                  final next = _block(1);
+                  next['email'] = v;
+                  _setBlock(1, next);
+                },
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                decoration: exportAdminInputDecoration(context, 'Address'),
+                controller: TextEditingController(text: p['address'] as String? ?? ''),
+                onChanged: (v) {
+                  final next = _block(1);
+                  next['address'] = v;
+                  _setBlock(1, next);
+                },
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                decoration: exportAdminInputDecoration(context, 'WhatsApp'),
+                controller: TextEditingController(text: p['whatsapp'] as String? ?? ''),
+                onChanged: (v) {
+                  final next = _block(1);
+                  next['whatsapp'] = v;
+                  _setBlock(1, next);
+                },
+              ),
+              if (_isCatalog) ...[
+                const SizedBox(height: 14),
+                TextField(
+                  decoration: exportAdminInputDecoration(context, 'Currency symbol'),
+                  controller: TextEditingController(text: p['currency'] as String? ?? r'$'),
+                  onChanged: (v) {
+                    final next = _block(1);
+                    next['currency'] = v;
+                    _setBlock(1, next);
+                  },
+                ),
+              ],
+            ],
+          ),
         ),
       ],
     );
@@ -1143,14 +1143,30 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     required String addLabel,
     required List<Widget> children,
   }) {
+    final theme = Theme.of(context);
     return Column(
       children: [
-        Expanded(child: ListView(children: children)),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: Text(addLabel)),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            children: children,
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: theme.dividerColor)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(addLabel),
+              ),
+            ),
           ),
         ),
       ],
@@ -1159,8 +1175,13 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
 
   Widget _formPad({required List<Widget> children}) {
     return ListView(
-      padding: const EdgeInsets.all(20),
-      children: children,
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(height: 14),
+          children[i],
+        ],
+      ],
     );
   }
 }

@@ -28,13 +28,17 @@ class PortfolioProfile {
 class PortfolioSocialLink {
   const PortfolioSocialLink({
     required this.platform,
-    required this.icon,
-    required this.color,
+    required this.platformId,
+    this.url = '',
+    this.icon,
+    this.color,
   });
 
   final String platform;
-  final IconData icon;
-  final Color color;
+  final String platformId;
+  final String url;
+  final IconData? icon;
+  final Color? color;
 }
 
 /// Testimonials + occupation highlights (portfolio contentType 2).

@@ -39,3 +39,4 @@ flutter:
     - .env
     - assets/export_viewer_bundle.zip
     - tool/serve_export_site.py
+    - assets/social/

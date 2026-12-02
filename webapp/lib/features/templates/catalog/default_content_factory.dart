@@ -73,7 +73,7 @@ abstract final class DefaultContentFactory {
         'socialLinks': [
           {'platform': 'Instagram', 'url': 'https://instagram.com', 'icon': 'instagram'},
           {'platform': 'LinkedIn', 'url': 'https://linkedin.com', 'icon': 'linkedin'},
-          {'platform': 'GitHub', 'url': 'https://github.com', 'icon': 'github'},
+          {'platform': 'YouTube', 'url': 'https://youtube.com', 'icon': 'youtube'},
         ],
         'buttons': [
           {'label': 'View Work', 'url': '#projects', 'style': 'primary'},
@@ -234,7 +234,7 @@ abstract final class DefaultContentFactory {
         'socialLinks': [
           {'platform': 'Instagram', 'url': 'https://instagram.com', 'icon': 'instagram'},
           {'platform': 'Facebook', 'url': 'https://facebook.com', 'icon': 'facebook'},
-          {'platform': 'Twitter', 'url': 'https://twitter.com', 'icon': 'twitter'},
+          {'platform': 'Twitter (X)', 'url': 'https://twitter.com', 'icon': 'twitter'},
           {'platform': 'LinkedIn', 'url': 'https://linkedin.com', 'icon': 'linkedin'},
         ],
         'siteSections': _siteSections(CategoryType.businessProfile),
@@ -394,10 +394,11 @@ abstract final class DefaultContentFactory {
         'address': '248 Valencia St, San Francisco, CA 94103',
         'phone': '+1 (415) 555-0199',
         'whatsapp': '+14155550199',
+        'currency': r'$',
         'socialLinks': [
           {'platform': 'Instagram', 'url': 'https://instagram.com', 'icon': 'instagram'},
           {'platform': 'Facebook', 'url': 'https://facebook.com', 'icon': 'facebook'},
-          {'platform': 'Twitter', 'url': 'https://twitter.com', 'icon': 'twitter'},
+          {'platform': 'Twitter (X)', 'url': 'https://twitter.com', 'icon': 'twitter'},
           {'platform': 'LinkedIn', 'url': 'https://linkedin.com', 'icon': 'linkedin'},
         ],
         'reels': [
@@ -787,10 +788,11 @@ abstract final class DefaultContentFactory {
         'address': '88 Design District, Austin, TX 78701',
         'phone': '+1 (415) 555-0200',
         'whatsapp': '+14155550200',
+        'currency': r'$',
         'socialLinks': [
           {'platform': 'Instagram', 'url': 'https://instagram.com', 'icon': 'instagram'},
           {'platform': 'Facebook', 'url': 'https://facebook.com', 'icon': 'facebook'},
-          {'platform': 'Twitter', 'url': 'https://twitter.com', 'icon': 'twitter'},
+          {'platform': 'Twitter (X)', 'url': 'https://twitter.com', 'icon': 'twitter'},
           {'platform': 'LinkedIn', 'url': 'https://linkedin.com', 'icon': 'linkedin'},
         ],
         'reels': [

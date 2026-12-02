@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
+import 'package:webapp/features/export_admin/export_admin_web_fonts.dart';
 import 'package:webapp/features/export_admin/export_firebase_web_config.dart';
 import 'package:webapp/features/export_admin/export_runtime_config.dart';
 import 'package:webapp/features/export/export_document_resolver.dart';
@@ -105,6 +106,7 @@ abstract final class StaticSiteExporter {
   <link rel="icon" type="image/png" href="favicon.png"/>
   <title>$title</title>
   <link rel="manifest" href="manifest.json">
+  ${ExportAdminWebFonts.htmlHeadLinks}
   $injection
 </head>
 <body>

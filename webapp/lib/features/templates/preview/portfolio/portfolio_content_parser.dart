@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:webapp/core/social/social_platforms.dart';
 import 'package:webapp/features/dashboard/models/portfolio_content.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 
@@ -47,9 +48,13 @@ abstract final class PortfolioContentParser {
         for (final item in socialRaw)
           if (item is Map)
             PortfolioSocialLink(
-              platform: item['platform'] as String? ?? 'Link',
-              icon: _iconFor(item['icon'] as String?),
-              color: const Color(0xFF6366F1),
+              platform: () {
+                final label = item['platform'] as String?;
+                if (label != null && label.trim().isNotEmpty) return label.trim();
+                return SocialPlatforms.labelFor(item['icon'] as String?);
+              }(),
+              platformId: SocialPlatforms.normalizeId(item['icon'] as String? ?? item['platform'] as String?),
+              url: item['url'] as String? ?? '',
             ),
       ],
     );
@@ -109,15 +114,6 @@ abstract final class PortfolioContentParser {
     return path;
   }
 
-  static IconData _iconFor(String? key) => switch (key) {
-        'instagram' => Icons.camera_alt_rounded,
-        'linkedin' => Icons.work_rounded,
-        'github' => Icons.code_rounded,
-        'facebook' => Icons.facebook_rounded,
-        'twitter' => Icons.alternate_email_rounded,
-        'youtube' => Icons.play_circle_fill_rounded,
-        _ => Icons.link_rounded,
-      };
 }
 
 class PortfolioParsedContent {

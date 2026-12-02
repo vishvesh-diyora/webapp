@@ -1,4 +1,140 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:webapp/core/social/social_platforms.dart';
+
+/// Branded header on admin home — same look for every template export.
+class ExportAdminHomeHeader extends StatelessWidget {
+  const ExportAdminHomeHeader({
+    super.key,
+    required this.siteName,
+    required this.categoryLabel,
+    required this.sectionCount,
+  });
+
+  final String siteName;
+  final String categoryLabel;
+  final int sectionCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.dividerColor),
+        boxShadow: [
+          BoxShadow(
+            color: primary.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 4,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [primary, primary.withValues(alpha: 0.55)],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            primary.withValues(alpha: 0.16),
+                            primary.withValues(alpha: 0.06),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(11),
+                        child: Icon(Icons.dashboard_customize_outlined, size: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Content admin',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: primary,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  siteName,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.45,
+                    height: 1.15,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        categoryLabel,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$sectionCount sections',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'One admin for every template. Edit sections below, then save to update the live site.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Shared chrome for the exported-site admin editor.
 class ExportAdminSectionCard extends StatelessWidget {
@@ -18,13 +154,9 @@ class ExportAdminSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     return Card(
-      elevation: 0,
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.6)),
-      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Column(
@@ -32,25 +164,41 @@ class ExportAdminSectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
+                DecoratedBox(
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        primary.withValues(alpha: 0.14),
+                        primary.withValues(alpha: 0.06),
+                      ],
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, size: 20, color: theme.colorScheme.onPrimaryContainer),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Icon(icon, size: 20, color: primary),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
                       if (subtitle != null)
                         Text(
                           subtitle!,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.35,
                           ),
                         ),
                     ],
@@ -61,6 +209,250 @@ class ExportAdminSectionCard extends StatelessWidget {
             const SizedBox(height: 16),
             child,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Home grid row — section picker on admin landing.
+class ExportAdminHomeTile extends StatelessWidget {
+  const ExportAdminHomeTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Ink(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: theme.dividerColor),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: primary.withValues(alpha: 0.07),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Icon(icon, size: 22, color: primary),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: const Color(0xFF0F172A),
+                            letterSpacing: -0.15,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// List row in split editor — selectable card with edit / delete.
+class ExportAdminEntityRow extends StatelessWidget {
+  const ExportAdminEntityRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.onEdit,
+    required this.onDelete,
+    this.leading,
+    this.selected = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  final Widget? leading;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: Material(
+        color: selected ? primary.withValues(alpha: 0.07) : Colors.white,
+        elevation: 0,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onEdit,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected ? primary.withValues(alpha: 0.45) : theme.dividerColor,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              child: Row(
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Edit',
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    onPressed: onEdit,
+                  ),
+                  IconButton(
+                    tooltip: 'Delete',
+                    icon: Icon(Icons.delete_outline_rounded, size: 20, color: theme.colorScheme.error.withValues(alpha: 0.85)),
+                    onPressed: onDelete,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ExportAdminEmptyState extends StatelessWidget {
+  const ExportAdminEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Icon(icon, size: 36, color: primary),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -94,7 +486,7 @@ class ExportAdminCompactImageButton extends StatelessWidget {
     final theme = Theme.of(context);
     final radius = shape == BoxShape.circle ? null : BorderRadius.circular(12);
     return Material(
-      color: theme.colorScheme.surfaceContainerHigh,
+      color: const Color(0xFFF8FAFC),
       shape: shape == BoxShape.circle
           ? const CircleBorder()
           : RoundedRectangleBorder(borderRadius: radius!),
@@ -111,7 +503,7 @@ class ExportAdminCompactImageButton extends StatelessWidget {
               ? Image.network(
                   imageUrl!,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Icon(icon, color: theme.colorScheme.outline),
+                  errorBuilder: (_, _, _) => Icon(icon, color: theme.colorScheme.outline),
                 )
               : Icon(icon, size: size * 0.38, color: theme.colorScheme.outline),
         ),
@@ -152,7 +544,7 @@ class ExportAdminEditableImage extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: Material(
-                  color: theme.colorScheme.surfaceContainerHigh,
+                  color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(14),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -186,12 +578,16 @@ class ExportAdminEditableImage extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.edit, size: 14, color: Colors.white),
+                          const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
                           if (!compact) ...[
                             const SizedBox(width: 6),
-                            const Text(
+                            Text(
                               'Change',
-                              style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                              style: GoogleFonts.plusJakartaSans(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ],
@@ -225,21 +621,33 @@ class ExportAdminAddTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
+      color: primary.withValues(alpha: 0.06),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
-        child: SizedBox(
+        child: Container(
           width: width,
           height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: primary.withValues(alpha: 0.25), width: 1.2, strokeAlign: BorderSide.strokeAlignInside),
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add, size: 22, color: theme.colorScheme.primary),
+              Icon(Icons.add_rounded, size: 24, color: primary),
               const SizedBox(height: 4),
-              Text(label, style: theme.textTheme.labelSmall),
+              Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: primary,
+                ),
+              ),
             ],
           ),
         ),
@@ -248,16 +656,72 @@ class ExportAdminAddTile extends StatelessWidget {
   }
 }
 
+/// Platform picker for social links (shared across all template types).
+class ExportAdminSocialPlatformField extends StatelessWidget {
+  const ExportAdminSocialPlatformField({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final effectiveId = SocialPlatforms.byId(value)?.id ?? SocialPlatforms.instagram.id;
+    return InputDecorator(
+      decoration: exportAdminInputDecoration(context, 'Platform').copyWith(
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          isExpanded: true,
+          value: effectiveId,
+          borderRadius: BorderRadius.circular(12),
+          icon: Icon(Icons.expand_more_rounded, color: theme.colorScheme.onSurfaceVariant),
+          items: [
+            for (final platform in SocialPlatforms.all)
+              DropdownMenuItem(
+                value: platform.id,
+                child: Row(
+                  children: [
+                    Image.asset(platform.assetPath, width: 28, height: 28, fit: BoxFit.contain),
+                    const SizedBox(width: 12),
+                    Text(
+                      platform.label,
+                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          onChanged: (id) {
+            if (id != null) onChanged(id);
+          },
+        ),
+      ),
+    );
+  }
+}
+
 InputDecoration exportAdminInputDecoration(BuildContext context, String label) {
+  final theme = Theme.of(context);
+  final input = theme.inputDecorationTheme;
   return InputDecoration(
     labelText: label,
     isDense: true,
-    filled: true,
-    fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: Theme.of(context).dividerColor),
-    ),
+    filled: input.filled,
+    fillColor: input.fillColor ?? Colors.white,
+    contentPadding: input.contentPadding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    border: input.border,
+    enabledBorder: input.enabledBorder,
+    focusedBorder: input.focusedBorder,
+    errorBorder: input.errorBorder,
+    focusedErrorBorder: input.focusedErrorBorder,
+    labelStyle: input.labelStyle,
+    floatingLabelStyle: input.floatingLabelStyle,
+    hintStyle: input.hintStyle,
   );
 }

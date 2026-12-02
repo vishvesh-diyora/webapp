@@ -83,7 +83,7 @@ class CatalogProductDetailView extends StatelessWidget {
           onAddToCart: cart == null
               ? null
               : () {
-                  cart.addToCart(name, sale);
+                  cart.addToCart(item);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Added $name to cart')),
                   );
@@ -342,7 +342,7 @@ class _ProductDetailBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              catalogFormatMoney(sale),
+              catalogMoney(context, sale),
               style: theme.heading(compact, size: isWide ? 28 : 22).copyWith(color: theme.primary),
             ),
             if (compareAt != null) ...[
@@ -350,7 +350,7 @@ class _ProductDetailBody extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
-                  catalogFormatMoney(compareAt!),
+                  catalogMoney(context, compareAt!),
                   style: theme.body(compact, size: 14).copyWith(
                     decoration: TextDecoration.lineThrough,
                     color: theme.text.withValues(alpha: 0.45),

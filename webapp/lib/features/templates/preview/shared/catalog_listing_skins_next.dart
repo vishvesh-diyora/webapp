@@ -230,51 +230,47 @@ class _BrutalIndex extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final gap = compact ? 8.0 : 10.0;
-        const columns = 2;
-        final itemWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (var i = 0; i < categories.length; i++)
-              SizedBox(
-                width: itemWidth,
-                child: Material(
-                  color: i == selectedIndex ? theme.accent : theme.surface,
-                  child: InkWell(
-                    onTap: () => onSelect(i),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 10 : 12),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: theme.text, width: i == selectedIndex ? 2.5 : 1.5),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            (i + 1).toString().padLeft(2, '0'),
-                            style: theme.heading(compact, size: compact ? 14 : 16).copyWith(color: theme.text),
-                          ),
-                          SizedBox(width: compact ? 8 : 10),
-                          Expanded(
-                            child: Text(
-                              labelOf(categories[i]).toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme
-                                  .body(compact, size: compact ? 11 : 12)
-                                  .copyWith(color: theme.text, fontWeight: FontWeight.w800, letterSpacing: 0.4),
-                            ),
-                          ),
-                        ],
+    final gap = compact ? 8.0 : 10.0;
+    final itemWidth = compact ? 148.0 : 168.0;
+    return _Horizontal(
+      height: compact ? 48 : 52,
+      itemCount: categories.length,
+      separator: gap,
+      itemBuilder: (index) {
+        final selected = index == selectedIndex;
+        return SizedBox(
+          width: itemWidth,
+          child: Material(
+            color: selected ? theme.accent : theme.surface,
+            child: InkWell(
+              onTap: () => onSelect(index),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 10 : 12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: theme.text, width: selected ? 2.5 : 1.5),
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      (index + 1).toString().padLeft(2, '0'),
+                      style: theme.heading(compact, size: compact ? 14 : 16).copyWith(color: theme.text),
+                    ),
+                    SizedBox(width: compact ? 8 : 10),
+                    Expanded(
+                      child: Text(
+                        labelOf(categories[index]).toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme
+                            .body(compact, size: compact ? 11 : 12)
+                            .copyWith(color: theme.text, fontWeight: FontWeight.w800, letterSpacing: 0.4),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-          ],
+            ),
+          ),
         );
       },
     );
@@ -451,54 +447,52 @@ class _MonoTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = compact ? 8.0 : 10.0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final target = compact ? 80.0 : 112.0;
-        final available = constraints.maxWidth.isFinite ? constraints.maxWidth : target * 4;
-        final columns = ((available + spacing) / (target + spacing)).floor().clamp(2, 12);
-        final width = (available - spacing * (columns - 1)) / columns - 0.01;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: [
-            for (var i = 0; i < categories.length; i++)
-              SizedBox(
-                width: width,
-                child: InkWell(
-                  onTap: () => onSelect(i),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        height: width * 0.78,
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: i == selectedIndex ? Colors.white : Colors.white24,
-                            width: i == selectedIndex ? 2 : 1,
-                          ),
-                        ),
-                        child: _photo(categories[i]['image'] as String?, theme),
+    final width = compact ? 80.0 : 112.0;
+    final height = width * 0.78 + (compact ? 20.0 : 24.0);
+    return SizedBox(
+      height: height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: categories.length,
+        separatorBuilder: (_, _) => SizedBox(width: spacing),
+        itemBuilder: (context, index) {
+          final selected = index == selectedIndex;
+          return SizedBox(
+            width: width,
+            child: InkWell(
+              onTap: () => onSelect(index),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: width * 0.78,
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: selected ? Colors.white : Colors.white24,
+                        width: selected ? 2 : 1,
                       ),
-                      SizedBox(height: compact ? 6 : 8),
-                      Text(
-                        labelOf(categories[i]).toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme
-                            .body(compact, size: 10)
-                            .copyWith(
-                              color: i == selectedIndex ? Colors.white : theme.text.withValues(alpha: 0.7),
-                              letterSpacing: 1,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                    ],
+                    ),
+                    child: _photo(categories[index]['image'] as String?, theme),
                   ),
-                ),
+                  SizedBox(height: compact ? 6 : 8),
+                  Text(
+                    labelOf(categories[index]).toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme
+                        .body(compact, size: 10)
+                        .copyWith(
+                          color: selected ? Colors.white : theme.text.withValues(alpha: 0.7),
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ],
               ),
-          ],
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -563,7 +557,7 @@ class _BrutalGrid extends StatelessWidget {
                                 color: theme.secondary,
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 child: Text(
-                                  catalogFormatMoney(sale),
+                                  catalogMoney(context, sale),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme
@@ -573,7 +567,7 @@ class _BrutalGrid extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            _add(showAddToCart, cart, name, sale, theme, compact, icon: theme.text, fill: theme.accent),
+                            _add(showAddToCart, cart, item, theme, compact, icon: theme.text, fill: theme.accent),
                           ],
                         ),
                       ],
@@ -660,7 +654,7 @@ class _JournalRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(theme.radius),
       child: AspectRatio(aspectRatio: sideBySide ? 1.6 : 1.55, child: _photo(_lead(item), theme)),
     );
-    final copy = _story(item, theme, compact, showAddToCart, cart);
+    final copy = _story(context, item, theme, compact, showAddToCart, cart);
     final sideCopy = Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: copy);
     return _Tap(
       onTap: onTap,
@@ -738,14 +732,14 @@ class _RunwayGrid extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          catalogFormatMoney(sale),
+                          catalogMoney(context, sale),
                           style: theme
                               .body(compact, size: 13)
                               .copyWith(color: theme.primary, fontWeight: FontWeight.w700, letterSpacing: 1),
                         ),
                         if (compareAt != null)
                           Text(
-                            catalogFormatMoney(compareAt),
+                            catalogMoney(context, compareAt),
                             style: theme
                                 .body(compact, size: 10)
                                 .copyWith(
@@ -757,8 +751,7 @@ class _RunwayGrid extends StatelessWidget {
                         _add(
                           showAddToCart,
                           cart,
-                          name,
-                          sale,
+                          item,
                           theme,
                           compact,
                           icon: theme.secondary,
@@ -853,7 +846,7 @@ class _NeonGrid extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                catalogFormatMoney(sale),
+                                catalogMoney(context, sale),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme
@@ -865,8 +858,7 @@ class _NeonGrid extends StatelessWidget {
                             _add(
                               showAddToCart,
                               cart,
-                              name,
-                              sale,
+                              item,
                               theme,
                               compact,
                               icon: theme.secondary,
@@ -948,7 +940,7 @@ class _Filmstrip extends StatelessWidget {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    catalogFormatMoney(sale),
+                                    catalogMoney(context, sale),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme
@@ -960,8 +952,7 @@ class _Filmstrip extends StatelessWidget {
                                 _add(
                                   showAddToCart,
                                   cart,
-                                  name,
-                                  sale,
+                                  item,
                                   theme,
                                   compact,
                                   icon: theme.secondary,
@@ -1046,7 +1037,14 @@ class _Tap extends StatelessWidget {
   }
 }
 
-Widget _story(Map<String, dynamic> item, LayoutTheme theme, bool compact, bool showAddToCart, CartScope? cart) {
+Widget _story(
+  BuildContext context,
+  Map<String, dynamic> item,
+  LayoutTheme theme,
+  bool compact,
+  bool showAddToCart,
+  CartScope? cart,
+) {
   final name = catalogItemLabel(item);
   final subtitle = catalogProductSubtitle(item);
   final sale = catalogSalePrice(item);
@@ -1070,7 +1068,7 @@ Widget _story(Map<String, dynamic> item, LayoutTheme theme, bool compact, bool s
         children: [
           Flexible(
             child: Text(
-              catalogFormatMoney(sale),
+              catalogMoney(context, sale),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.body(compact, size: 14).copyWith(color: theme.primary, fontWeight: FontWeight.w800),
@@ -1080,7 +1078,7 @@ Widget _story(Map<String, dynamic> item, LayoutTheme theme, bool compact, bool s
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                catalogFormatMoney(compareAt),
+                catalogMoney(context, compareAt),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme
@@ -1090,7 +1088,7 @@ Widget _story(Map<String, dynamic> item, LayoutTheme theme, bool compact, bool s
             ),
           ],
           const SizedBox(width: 8),
-          _add(showAddToCart, cart, name, sale, theme, compact, icon: Colors.white, fill: theme.primary),
+          _add(showAddToCart, cart, item, theme, compact, icon: Colors.white, fill: theme.primary),
         ],
       ),
     ],
@@ -1100,8 +1098,7 @@ Widget _story(Map<String, dynamic> item, LayoutTheme theme, bool compact, bool s
 Widget _add(
   bool show,
   CartScope? cart,
-  String name,
-  double sale,
+  Map<String, dynamic> item,
   LayoutTheme theme,
   bool compact, {
   required Color icon,
@@ -1114,7 +1111,7 @@ Widget _add(
     shape: const CircleBorder(),
     child: InkWell(
       customBorder: const CircleBorder(),
-      onTap: () => cart.addToCart(name, sale),
+      onTap: () => cart.addToCart(item),
       child: SizedBox(
         width: size,
         height: size,

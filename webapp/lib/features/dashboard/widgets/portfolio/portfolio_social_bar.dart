@@ -1,6 +1,6 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
+import 'package:webapp/core/social/social_platform_link_button.dart';
+import 'package:webapp/core/social/social_platforms.dart';
 import 'package:webapp/features/dashboard/models/portfolio_content.dart';
 
 enum SocialBarVariant {
@@ -34,97 +34,22 @@ class PortfolioSocialBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 34.0 : 40.0;
+    final size = compact ? 36.0 : 42.0;
     return Wrap(
-      spacing: compact ? 8 : 10,
-      runSpacing: compact ? 8 : 10,
+      spacing: compact ? 10 : 12,
+      runSpacing: compact ? 10 : 12,
       alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-      children: [for (final link in links) _btn(link, size)],
+      children: [
+        for (final link in links)
+          SocialPlatformLinkButton(
+            platformId: link.platformId.isNotEmpty
+                ? link.platformId
+                : SocialPlatforms.normalizeId(link.platform),
+            url: link.url,
+            size: size,
+          ),
+      ],
     );
-  }
-
-  Widget _btn(PortfolioSocialLink link, double size) {
-    final iconSize = compact ? 16.0 : 18.0;
-    return switch (variant) {
-      SocialBarVariant.outlined => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: borderColor ?? Colors.white38),
-          ),
-          child: Icon(link.icon, size: iconSize, color: iconColor ?? link.color),
-        ),
-      SocialBarVariant.filled => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: link.color,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(link.icon, size: iconSize, color: Colors.white),
-        ),
-      SocialBarVariant.glass => ClipOval(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.1),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Icon(link.icon, size: iconSize, color: link.color),
-            ),
-          ),
-        ),
-      SocialBarVariant.minimal => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            border: Border.all(color: borderColor ?? const Color(0xFFE2E8F0)),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Icon(link.icon, size: iconSize, color: link.color),
-        ),
-      SocialBarVariant.neon => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: link.color, width: 1.5),
-            boxShadow: [
-              BoxShadow(color: link.color.withValues(alpha: 0.5), blurRadius: 8),
-            ],
-          ),
-          child: Icon(link.icon, size: iconSize, color: link.color),
-        ),
-      SocialBarVariant.brutalist => Container(
-          width: size,
-          height: size,
-          color: Colors.black,
-          child: Icon(link.icon, size: iconSize, color: Colors.white),
-        ),
-      SocialBarVariant.luxury => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFD4AF37), width: 1.5),
-          ),
-          child: Icon(link.icon, size: iconSize, color: const Color(0xFFD4AF37)),
-        ),
-      SocialBarVariant.pastel => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: link.color.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(link.icon, size: iconSize, color: link.color),
-        ),
-    };
   }
 }
 

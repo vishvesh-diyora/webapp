@@ -1,3 +1,33 @@
+import 'package:flutter/material.dart';
+
+String catalogCurrencyFromPrimary(Map<String, dynamic>? primary) {
+  final raw = primary?['currency'];
+  if (raw is String && raw.trim().isNotEmpty) return raw.trim();
+  return r'$';
+}
+
+/// Provides the store currency symbol to catalog/ecommerce/restaurant previews.
+class CatalogCurrencyScope extends InheritedWidget {
+  const CatalogCurrencyScope({
+    super.key,
+    required this.symbol,
+    required super.child,
+  });
+
+  final String symbol;
+
+  static String symbolOf(BuildContext context, {String fallback = r'$'}) {
+    final scope = context.dependOnInheritedWidgetOfExactType<CatalogCurrencyScope>();
+    return scope?.symbol ?? fallback;
+  }
+
+  @override
+  bool updateShouldNotify(CatalogCurrencyScope oldWidget) => oldWidget.symbol != symbol;
+}
+
+String catalogMoney(BuildContext context, num value) =>
+    catalogFormatMoney(value, currency: CatalogCurrencyScope.symbolOf(context));
+
 num? catalogParseAmount(dynamic value) {
   if (value is num) return value;
   if (value is String && value.isNotEmpty) {
@@ -53,10 +83,10 @@ double? catalogCompareAtPrice(Map<String, dynamic> item) {
   return null;
 }
 
-String catalogFormatMoney(num value) {
+String catalogFormatMoney(num value, {String currency = r'$'}) {
   final rounded = value.toDouble();
   if ((rounded - rounded.roundToDouble()).abs() < 0.01) {
-    return '\$${rounded.round()}';
+    return '$currency${rounded.round()}';
   }
-  return '\$${rounded.toStringAsFixed(2)}';
+  return '$currency${rounded.toStringAsFixed(2)}';
 }

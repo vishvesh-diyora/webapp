@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webapp/core/social/social_platform_link_button.dart';
+import 'package:webapp/core/social/social_platforms.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
 
 /// Contact + social footer for ecommerce, restaurant, and business profile previews.
@@ -27,11 +29,6 @@ class CatalogStoreFooter extends StatelessWidget {
     }
 
     final styleName = theme.footerStyle;
-    final onColor = styleName == 'dark' ||
-        styleName == 'gradient' ||
-        styleName == 'premium' ||
-        styleName == 'grid' ||
-        styleName == 'mono';
     final Color? foreground = switch (styleName) {
       'brutal' => theme.text,
       'premium' => theme.primary,
@@ -117,13 +114,10 @@ class CatalogStoreFooter extends StatelessWidget {
               runSpacing: compact ? 10 : 12,
               children: [
                 for (final link in social)
-                  _SocialIconButton(
-                    icon: link.icon,
+                  SocialPlatformLinkButton(
+                    platformId: link.platformId,
                     url: link.url,
-                    theme: theme,
-                    compact: compact,
-                    iconColor: iconColor,
-                    background: onColor ? Colors.white.withValues(alpha: 0.14) : null,
+                    size: compact ? 40 : 44,
                   ),
               ],
             ),
@@ -192,11 +186,11 @@ class CatalogStoreFooter extends StatelessWidget {
     final links = <_SocialLink>[];
     final seen = <String>{};
 
-    void add(IconData icon, String? url) {
+    void add(String platformId, String? url) {
       final trimmed = url?.trim() ?? '';
       if (trimmed.isEmpty || seen.contains(trimmed)) return;
       seen.add(trimmed);
-      links.add(_SocialLink(icon: icon, url: trimmed));
+      links.add(_SocialLink(platformId: platformId, url: trimmed));
     }
 
     final raw = primary['socialLinks'];
@@ -204,16 +198,16 @@ class CatalogStoreFooter extends StatelessWidget {
       for (final item in raw) {
         if (item is! Map) continue;
         final url = item['url'] as String? ?? '';
-        final key = (item['icon'] as String? ?? item['platform'] as String? ?? '').toLowerCase();
-        add(_iconForKey(key), url);
+        final key = SocialPlatforms.normalizeId(item['icon'] as String? ?? item['platform'] as String?);
+        add(key, url);
       }
     }
 
-    add(Icons.camera_alt_outlined, primary['instagram'] as String?);
-    add(Icons.facebook_rounded, primary['facebook'] as String?);
-    add(Icons.chat_rounded, _whatsappUrl(primary['whatsapp'] as String?));
-    add(Icons.alternate_email_rounded, primary['twitter'] as String?);
-    add(Icons.work_outline_rounded, primary['linkedin'] as String?);
+    add(SocialPlatforms.instagram.id, primary['instagram'] as String?);
+    add(SocialPlatforms.facebook.id, primary['facebook'] as String?);
+    add('whatsapp', _whatsappUrl(primary['whatsapp'] as String?));
+    add(SocialPlatforms.twitter.id, primary['twitter'] as String?);
+    add(SocialPlatforms.linkedin.id, primary['linkedin'] as String?);
 
     return links;
   }
@@ -225,60 +219,10 @@ class CatalogStoreFooter extends StatelessWidget {
     return 'https://wa.me/$digits';
   }
 
-  static IconData _iconForKey(String key) {
-    if (key.contains('insta')) return Icons.camera_alt_outlined;
-    if (key.contains('face')) return Icons.facebook_rounded;
-    if (key.contains('whats')) return Icons.chat_rounded;
-    if (key.contains('twit') || key.contains('x')) return Icons.alternate_email_rounded;
-    if (key.contains('link')) return Icons.work_outline_rounded;
-    return Icons.link_rounded;
-  }
 }
 
 class _SocialLink {
-  const _SocialLink({required this.icon, required this.url});
-  final IconData icon;
+  const _SocialLink({required this.platformId, required this.url});
+  final String platformId;
   final String url;
-}
-
-class _SocialIconButton extends StatelessWidget {
-  const _SocialIconButton({
-    required this.icon,
-    required this.url,
-    required this.theme,
-    required this.compact,
-    this.iconColor,
-    this.background,
-  });
-
-  final IconData icon;
-  final String url;
-  final LayoutTheme theme;
-  final bool compact;
-  final Color? iconColor;
-  final Color? background;
-
-  Future<void> _open() async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final size = compact ? 40.0 : 44.0;
-    return Material(
-      color: background ?? theme.primary.withValues(alpha: 0.1),
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: _open,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(icon, size: compact ? 20 : 22, color: iconColor ?? theme.primary),
-        ),
-      ),
-    );
-  }
 }

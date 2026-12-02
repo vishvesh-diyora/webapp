@@ -66,47 +66,63 @@ class _ExportAdminLoginScreenState extends State<ExportAdminLoginScreen> {
     final blockers = _result.loginBlockers;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerHighest,
-      appBar: AppBar(
-        title: const Text('Admin'),
-        automaticallyImplyLeading: false,
-      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
-            child: Material(
-              elevation: 6,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
+            child: Card(
+              margin: EdgeInsets.zero,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
+                        DecoratedBox(
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
+                            color: theme.colorScheme.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Icon(Icons.admin_panel_settings_outlined, color: theme.colorScheme.onPrimaryContainer),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Icon(Icons.admin_panel_settings_outlined, color: theme.colorScheme.primary),
+                          ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 14),
                         Expanded(
-                          child: Text('Sign in', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Content admin',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.35,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Plus Jakarta Sans · same as the builder app',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Text(
                       'Credentials come from Firebase Remote Config on this hosted site. '
                       'For local testing only, you may set adminUsername / adminPassword in runtime-config.json.',
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.45,
+                      ),
                     ),
                     if (blockers.isNotEmpty) ...[
                       const SizedBox(height: 16),
@@ -177,8 +193,12 @@ class _ExportAdminLoginScreenState extends State<ExportAdminLoginScreen> {
                         style: TextStyle(color: theme.colorScheme.error),
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    FilledButton(onPressed: _submit, child: const Text('Sign in')),
+                    const SizedBox(height: 22),
+                    FilledButton.icon(
+                      onPressed: _submit,
+                      icon: const Icon(Icons.login_rounded, size: 18),
+                      label: const Text('Sign in'),
+                    ),
                     if (kExportAdminShowBypassForTesting) ...[
                       const SizedBox(height: 12),
                       OutlinedButton(

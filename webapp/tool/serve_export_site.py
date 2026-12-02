@@ -8,6 +8,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 
 class SpaHandler(SimpleHTTPRequestHandler):
+    def end_headers(self) -> None:
+        path = self.path.split("?", 1)[0]
+        if path.endswith((".js", ".wasm", ".json")) or path in ("/", "/index.html"):
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+        super().end_headers()
+
     def send_error(self, code, message=None, explain=None):
         if code == 404:
             path = self.path.split("?", 1)[0]
@@ -30,6 +37,24 @@ def _port_available(port: int) -> bool:
         except OSError:
             return False
     return True
+
+
+def _lan_ipv4_addresses() -> list[str]:
+    import subprocess
+
+    addrs: list[str] = []
+    for iface in ("en0", "en1", "bridge100"):
+        try:
+            out = subprocess.check_output(
+                ["ipconfig", "getifaddr", iface],
+                stderr=subprocess.DEVNULL,
+                text=True,
+            ).strip()
+            if out and out not in addrs:
+                addrs.append(out)
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            continue
+    return addrs
 
 
 def _pick_port(preferred: int, max_tries: int = 20) -> int:
@@ -58,8 +83,20 @@ def main() -> None:
 
     server = ThreadingHTTPServer(("", port), SpaHandler)
     print(f"Serving: {root}")
-    print(f"  Site:  http://localhost:{port}/")
-    print(f"  Admin: http://localhost:{port}/admin")
+    print(f"  Mac:    http://127.0.0.1:{port}/")
+    print(f"  Admin:  http://127.0.0.1:{port}/admin")
+    print("\n  iPhone (same Wi‑Fi — use http, not https):")
+    seen: set[str] = set()
+    for ip in _lan_ipv4_addresses():
+        if ip in seen:
+            continue
+        seen.add(ip)
+        print(f"  Site:   http://{ip}:{port}/")
+        print(f"  Admin:  http://{ip}:{port}/admin")
+    if not seen:
+        print("  (Could not detect Wi‑Fi IP — run: ipconfig getifaddr en0)")
+    print("\n  If iPhone fails: turn off VPN, avoid guest Wi‑Fi, or use Mac")
+    print("  Settings → General → AirDrop & Handoff → Internet Sharing.")
     print("\nPress Ctrl+C to stop.")
     try:
         server.serve_forever()

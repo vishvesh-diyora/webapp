@@ -49,10 +49,12 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
 
   final GlobalKey<NavigatorState> _catalogNavigatorKey = GlobalKey<NavigatorState>();
 
-  int _selectedCategoryIndex = 0;
   CatalogItemSort _catalogSort = CatalogItemSort.popularity;
   bool _catalogSearchOpen = false;
+  String? _catalogCategoryFilter;
   String _searchQuery = '';
+
+  bool get _catalogListingOpen => _catalogSearchOpen || _catalogCategoryFilter != null;
 
   bool get compact => widget.compact;
 
@@ -62,9 +64,9 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
   void didUpdateWidget(covariant VariantCategoryPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.document != widget.document) {
-      _selectedCategoryIndex = 0;
       _catalogSort = CatalogItemSort.popularity;
       _catalogSearchOpen = false;
+      _catalogCategoryFilter = null;
       _searchQuery = '';
     }
   }
@@ -72,6 +74,15 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
   void _openCatalogSearch() {
     setState(() {
       _catalogSearchOpen = true;
+      _catalogCategoryFilter = null;
+      _searchQuery = '';
+    });
+  }
+
+  void _openCatalogCategory(String categoryName) {
+    setState(() {
+      _catalogCategoryFilter = categoryName;
+      _catalogSearchOpen = false;
       _searchQuery = '';
     });
   }
@@ -79,6 +90,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
   void _closeCatalogSearch() {
     setState(() {
       _catalogSearchOpen = false;
+      _catalogCategoryFilter = null;
       _searchQuery = '';
     });
   }
@@ -93,6 +105,8 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
   }
 
   String _catalogSearchNavTitle() {
+    final category = _catalogCategoryFilter?.trim();
+    if (category != null && category.isNotEmpty) return category;
     return widget.document.type == CategoryType.restaurantMenu ? 'Search menu' : 'Search products';
   }
 
@@ -131,11 +145,11 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
             ? Padding(
                 padding: EdgeInsets.symmetric(vertical: compact ? 8 : 12),
                 child: Text(
-                  _catalogSearchOpen
+                  _catalogListingOpen
                       ? (_searchQuery.trim().isEmpty
                           ? 'No items to show.'
                           : 'No matches found.')
-                      : 'No items in this category yet.',
+                      : 'No items to show.',
                   style: theme.body(compact, size: 12),
                 ),
               )
@@ -289,7 +303,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     required String email,
     required List<Map<String, dynamic>> catalogItems,
   }) {
-    final content = _catalogSearchOpen
+    final content = _catalogListingOpen
         ? _buildCatalogSearchContent(
             primary: primary,
             theme: theme,
@@ -311,26 +325,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
             catalogItems: catalogItems,
           );
 
-    if (theme.navStyle == 'sidebar' && !widget.mobileLayout) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!_catalogSearchOpen)
-            SiteNavBar(
-              theme: theme,
-              title: title,
-              subtitle: tagline,
-              compact: widget.compact,
-              mobileLayout: widget.mobileLayout,
-              logo: logo,
-              onSearchTap: _openCatalogSearch,
-            ),
-          Expanded(child: content),
-        ],
-      );
-    }
-
-    if (theme.navStyle == 'bottom' && !_catalogSearchOpen) {
+    if (theme.navStyle == 'bottom' && !_catalogListingOpen) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -394,7 +389,13 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     required CartScope? cart,
     required List<Map<String, dynamic>> catalogItems,
   }) {
-    final filtered = _filterCatalogItemsByQuery(catalogItems);
+    final categoryName = _catalogCategoryFilter?.trim();
+    final scopedItems = categoryName != null && categoryName.isNotEmpty
+        ? catalogItems
+            .where((item) => (item['category'] as String? ?? '').trim() == categoryName)
+            .toList()
+        : catalogItems;
+    final filtered = _filterCatalogItemsByQuery(scopedItems);
     final sections = <Widget>[
       SiteNavBar(
         theme: theme,
@@ -406,7 +407,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
       Padding(
         padding: theme.pad(compact),
         child: TextField(
-          autofocus: true,
+          autofocus: _catalogCategoryFilter == null,
           onChanged: (value) => setState(() => _searchQuery = value),
           decoration: InputDecoration(
             hintText: 'Search by name…',
@@ -452,13 +453,14 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     final businessBannersOn = isBusiness && _showBusinessBanners(primary);
     final usesStoreFooter = isCatalogType;
     final sections = <Widget>[
-      if (theme.navStyle != 'bottom' && (theme.navStyle != 'sidebar' || widget.mobileLayout))
+      if (theme.navStyle != 'bottom' &&
+          (isCatalogType || theme.navStyle != 'sidebar' || widget.mobileLayout))
         SiteNavBar(
           theme: theme,
           title: title,
           subtitle: isCatalogType || businessBannersOn ? tagline : null,
           compact: widget.compact,
-          mobileLayout: widget.mobileLayout,
+          mobileLayout: isCatalogType ? true : widget.mobileLayout,
           logo: logo,
           onSearchTap: isCatalogType ? _openCatalogSearch : null,
         ),
@@ -560,15 +562,11 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
       );
     }
 
-    final selectedIndex = _selectedCategoryIndex.clamp(0, categories.length - 1);
-    final selectedName = _label(categories[selectedIndex]);
-    final filtered = allItems
-        .where((item) => (item['category'] as String? ?? '').trim() == selectedName)
-        .toList();
-
     final categoryTitle = widget.document.type == CategoryType.restaurantMenu
         ? 'Categories'
         : widget.secondaryTitle;
+
+    void onCategoryTap(int index) => _openCatalogCategory(_label(categories[index]));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -578,10 +576,10 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
             ? CatalogListingSkins.categoryBlock(
                 title: categoryTitle,
                 categories: categories,
-                selectedIndex: selectedIndex,
+                selectedIndex: -1,
                 theme: theme,
                 compact: compact,
-                onSelect: (index) => setState(() => _selectedCategoryIndex = index),
+                onSelect: onCategoryTap,
                 labelOf: _label,
               )
             : Padding(
@@ -601,13 +599,12 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
                         itemCount: categories.length,
                         separatorBuilder: (_, _) => SizedBox(width: compact ? 12 : 16),
                         itemBuilder: (context, index) {
-                          final selected = index == selectedIndex;
                           return GestureDetector(
-                            onTap: () => setState(() => _selectedCategoryIndex = index),
+                            onTap: () => onCategoryTap(index),
                             child: _categoryRoundTile(
                               categories[index],
                               theme: theme,
-                              selected: selected,
+                              selected: false,
                             ),
                           );
                         },
@@ -618,7 +615,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
               ),
         _catalogProductsBlock(
           title: widget.tertiaryTitle,
-          items: filtered,
+          items: allItems,
           theme: theme,
           cart: cart,
           onProductTap: onProductTap,
@@ -882,9 +879,9 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_price(item), style: theme.body(compact).copyWith(color: theme.primary)),
+                  Text(_price(context, item), style: theme.body(compact).copyWith(color: theme.primary)),
                   if (widget.showAddToCart && cart != null)
-                    IconButton(icon: const Icon(Icons.add_shopping_cart_outlined, size: 20), onPressed: () => cart.addToCart(_label(item), _priceNum(item))),
+                    IconButton(icon: const Icon(Icons.add_shopping_cart_outlined, size: 20), onPressed: () => cart.addToCart(item)),
                 ],
               ),
             ),
@@ -946,7 +943,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
                 children: [
                   Expanded(
                     child: Text(
-                      _price(item),
+                      _price(context, item),
                       style: theme.body(compact, size: 11).copyWith(
                         color: theme.primary,
                         fontWeight: FontWeight.w700,
@@ -959,7 +956,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                       icon: const Icon(Icons.add_circle_outline, size: 20),
-                      onPressed: () => cart.addToCart(_label(item), _priceNum(item)),
+                      onPressed: () => cart.addToCart(item),
                     ),
                 ],
               ),
@@ -1020,7 +1017,8 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
   String _subtitle(Map<String, dynamic> item) =>
       item['description'] as String? ?? item['category'] as String? ?? item['role'] as String? ?? '';
 
-  String _price(Map<String, dynamic> item) => catalogFormatMoney(catalogSalePrice(item));
+  String _price(BuildContext context, Map<String, dynamic> item) =>
+      catalogMoney(context, catalogSalePrice(item));
 
   num _priceNum(Map<String, dynamic> item) => catalogSalePrice(item);
 }

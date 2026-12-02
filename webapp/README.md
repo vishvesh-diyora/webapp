@@ -35,6 +35,24 @@ When you tap **Save** on a template (category detail screen), the app:
 
 The snackbar after save shows the full file path when export succeeds.
 
+### One-command local server (Mac)
+
+After you have a ZIP from **Save** (in Downloads or anywhere):
+
+```bash
+cd /Users/vishvesh/Desktop/webapp/webapp
+./tool/run_downloaded_template.sh ~/Downloads/your-site-website.zip
+```
+
+Then open **http://localhost:8080** (admin: **http://localhost:8080/admin**). Use **Ctrl+C** in that terminal to stop.
+
+Demo sample (no Save needed):
+
+```bash
+flutter test test/export_sample_for_localhost_test.dart
+./tool/run_downloaded_template.sh ~/Desktop/northline-sample-website.zip
+```
+
 ### Run the downloaded site on your PC
 
 1. **Unzip** the file (e.g. into `Desktop\my-site-website`).

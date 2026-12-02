@@ -13,36 +13,12 @@ abstract final class PortfolioMockData {
     avatarGradient: [Color(0xFF8B5CF6), Color(0xFF6366F1)],
     avatarImageUrl: null,
     socialLinks: [
-      PortfolioSocialLink(
-        platform: 'Instagram',
-        icon: Icons.camera_alt_rounded,
-        color: Color(0xFFE1306C),
-      ),
-      PortfolioSocialLink(
-        platform: 'Facebook',
-        icon: Icons.facebook_rounded,
-        color: Color(0xFF1877F2),
-      ),
-      PortfolioSocialLink(
-        platform: 'Twitter',
-        icon: Icons.alternate_email_rounded,
-        color: Color(0xFF1DA1F2),
-      ),
-      PortfolioSocialLink(
-        platform: 'YouTube',
-        icon: Icons.play_circle_fill_rounded,
-        color: Color(0xFFFF0000),
-      ),
-      PortfolioSocialLink(
-        platform: 'LinkedIn',
-        icon: Icons.work_rounded,
-        color: Color(0xFF0A66C2),
-      ),
-      PortfolioSocialLink(
-        platform: 'GitHub',
-        icon: Icons.code_rounded,
-        color: Color(0xFF24292F),
-      ),
+      const PortfolioSocialLink(platform: 'Instagram', platformId: 'instagram', url: 'https://instagram.com'),
+      const PortfolioSocialLink(platform: 'Facebook', platformId: 'facebook', url: 'https://facebook.com'),
+      const PortfolioSocialLink(platform: 'Twitter (X)', platformId: 'twitter', url: 'https://twitter.com'),
+      const PortfolioSocialLink(platform: 'YouTube', platformId: 'youtube', url: 'https://youtube.com'),
+      const PortfolioSocialLink(platform: 'LinkedIn', platformId: 'linkedin', url: 'https://linkedin.com'),
+      const PortfolioSocialLink(platform: 'TikTok', platformId: 'tiktok', url: 'https://tiktok.com'),
     ],
   );
 

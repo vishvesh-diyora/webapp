@@ -185,21 +185,22 @@ abstract final class CatalogListingSkins {
     }
 
     if (theme.variant == 5) {
-      return Wrap(
-        alignment: WrapAlignment.start,
-        spacing: compact ? 8 : 10,
-        runSpacing: compact ? 8 : 10,
-        children: [
-          for (var i = 0; i < categories.length; i++)
-            _SoftChip(
-              label: labelOf(categories[i]),
-              image: categories[i]['image'] as String?,
-              selected: i == selectedIndex,
-              theme: theme,
-              compact: compact,
-              onTap: () => onSelect(i),
-            ),
-        ],
+      final height = compact ? 44.0 : 48.0;
+      return SizedBox(
+        height: height,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: categories.length,
+          separatorBuilder: (_, _) => SizedBox(width: compact ? 8 : 10),
+          itemBuilder: (context, index) => _SoftChip(
+            label: labelOf(categories[index]),
+            image: categories[index]['image'] as String?,
+            selected: index == selectedIndex,
+            theme: theme,
+            compact: compact,
+            onTap: () => onSelect(index),
+          ),
+        ),
       );
     }
 
@@ -600,7 +601,7 @@ class _EditorialList extends StatelessWidget {
               children: [
                 _thumb(item, theme, thumb, radius: 0),
                 SizedBox(width: compact ? 12 : 16),
-                Expanded(child: _copy(item, theme, compact, showAddToCart, cart, stacked: true)),
+                Expanded(child: _copy(context, item, theme, compact, showAddToCart, cart, stacked: true)),
               ],
             ),
           ),
@@ -692,7 +693,7 @@ class _FeatureMosaic extends StatelessWidget {
                                     ),
                               ),
                               const SizedBox(height: 12),
-                              _copy(feature, theme, false, showAddToCart, cart, stacked: true, titleSize: 28),
+                              _copy(context, feature, theme, false, showAddToCart, cart, stacked: true, titleSize: 28),
                             ],
                           ),
                         ),
@@ -725,7 +726,7 @@ class _FeatureMosaic extends StatelessWidget {
                         left: compact ? 12 : 16,
                         right: compact ? 12 : 16,
                         bottom: compact ? 12 : 16,
-                        child: _overlayCopy(feature, theme, compact, showAddToCart, cart, light: true),
+                        child: _overlayCopy(context, feature, theme, compact, showAddToCart, cart, light: true),
                       ),
                     ],
                   ),
@@ -815,7 +816,7 @@ class _OverlayGallery extends StatelessWidget {
                       left: 10,
                       right: 10,
                       bottom: 10,
-                      child: _overlayCopy(item, theme, compact, showAddToCart, cart, light: true),
+                      child: _overlayCopy(context, item, theme, compact, showAddToCart, cart, light: true),
                     ),
                   ],
                 ),
@@ -871,7 +872,7 @@ class _LookbookStack extends StatelessWidget {
                 ),
                 Padding(
                   padding: EdgeInsets.all(compact ? 14 : 18),
-                  child: _copy(item, theme, compact, showAddToCart, cart, stacked: false, titleSize: compact ? 16 : 18),
+                  child: _copy(context, item, theme, compact, showAddToCart, cart, stacked: false, titleSize: compact ? 16 : 18),
                 ),
               ],
             ),
@@ -1017,7 +1018,7 @@ class _MeasuredGrid extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.all(compact ? 8 : 10),
-                        child: _copy(item, theme, compact, showAddToCart, cart, stacked: false, pinPrice: true),
+                        child: _copy(context, item, theme, compact, showAddToCart, cart, stacked: false, pinPrice: true),
                       ),
                     ),
                   ],
@@ -1056,6 +1057,7 @@ class _ProductTap extends StatelessWidget {
 }
 
 Widget _copy(
+  BuildContext context,
   Map<String, dynamic> item,
   LayoutTheme theme,
   bool compact,
@@ -1086,12 +1088,11 @@ Widget _copy(
             style: theme.body(compact, size: 11),
           ),
         );
-  final price = _priceLine(sale, compareAt, theme, compact, light: false);
+  final price = _priceLine(context, sale, compareAt, theme, compact, light: false);
   final add = _addButton(
     show: showAddToCart,
     cart: cart,
-    name: name,
-    sale: sale,
+    item: item,
     theme: theme,
     compact: compact,
   );
@@ -1131,6 +1132,7 @@ Widget _copy(
 }
 
 Widget _overlayCopy(
+  BuildContext context,
   Map<String, dynamic> item,
   LayoutTheme theme,
   bool compact,
@@ -1156,15 +1158,14 @@ Widget _overlayCopy(
               style: theme.heading(compact, size: compact ? 14 : 16).copyWith(color: light ? Colors.white : theme.text),
             ),
             const SizedBox(height: 4),
-            _priceLine(sale, compareAt, theme, compact, light: light),
+            _priceLine(context, sale, compareAt, theme, compact, light: light),
           ],
         ),
       ),
       _addButton(
         show: showAddToCart,
         cart: cart,
-        name: name,
-        sale: sale,
+        item: item,
         theme: theme,
         compact: compact,
         iconColor: theme.secondary,
@@ -1174,13 +1175,14 @@ Widget _overlayCopy(
   );
 }
 
-Widget _priceLine(double sale, double? compareAt, LayoutTheme theme, bool compact, {required bool light}) {
+Widget _priceLine(BuildContext context, double sale, double? compareAt, LayoutTheme theme, bool compact,
+    {required bool light}) {
   return Wrap(
     crossAxisAlignment: WrapCrossAlignment.center,
     spacing: 6,
     children: [
       Text(
-        catalogFormatMoney(sale),
+        catalogMoney(context, sale),
         style: theme.body(compact, size: compact ? 12 : 13).copyWith(
               color: light ? Colors.white : theme.primary,
               fontWeight: FontWeight.w800,
@@ -1188,7 +1190,7 @@ Widget _priceLine(double sale, double? compareAt, LayoutTheme theme, bool compac
       ),
       if (compareAt != null)
         Text(
-          catalogFormatMoney(compareAt),
+          catalogMoney(context, compareAt),
           style: theme.body(compact, size: 10).copyWith(
                 decoration: TextDecoration.lineThrough,
                 color: light ? Colors.white70 : theme.text.withValues(alpha: 0.45),
@@ -1201,8 +1203,7 @@ Widget _priceLine(double sale, double? compareAt, LayoutTheme theme, bool compac
 Widget _addButton({
   required bool show,
   required CartScope? cart,
-  required String name,
-  required double sale,
+  required Map<String, dynamic> item,
   required LayoutTheme theme,
   required bool compact,
   Color? iconColor,
@@ -1215,7 +1216,7 @@ Widget _addButton({
     shape: const CircleBorder(),
     child: InkWell(
       customBorder: const CircleBorder(),
-      onTap: () => cart.addToCart(name, sale),
+      onTap: () => cart.addToCart(item),
       child: SizedBox(
         width: size,
         height: size,

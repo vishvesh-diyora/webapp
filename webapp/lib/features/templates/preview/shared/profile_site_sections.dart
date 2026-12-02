@@ -480,9 +480,7 @@ class _ContactUsFormState extends State<_ContactUsForm> {
         .replaceAll('{{email}}', _email.text.trim())
         .replaceAll('{{message}}', _message.text.trim());
     final uri = Uri.parse('https://wa.me/$wa?text=${Uri.encodeComponent(text)}');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   @override

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:webapp/features/export_admin/export_admin_editor_screen.dart';
+import 'package:webapp/features/export_admin/export_admin_theme.dart';
 import 'package:webapp/features/export_admin/export_admin_login_screen.dart';
 import 'package:webapp/features/export_admin/export_admin_session.dart';
 import 'package:webapp/features/export_admin/export_runtime_config.dart';
@@ -13,6 +15,7 @@ import 'package:webapp/features/website/domain/entities/website_document.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = true;
   usePathUrlStrategy();
   final startOnAdmin = exportViewerIsAdminPath();
   exportViewerPinAdminPathIfNeeded(startOnAdmin);
@@ -82,10 +85,7 @@ class _ExportHostedAppState extends State<ExportHostedApp> {
   Widget build(BuildContext context) {
     exportViewerPinAdminPathIfNeeded(_onAdminRoute);
 
-    final theme = ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6366F1)),
-    );
+    final theme = ExportAdminTheme.data;
 
     if (_onAdminRoute) {
       return MaterialApp(
@@ -113,7 +113,7 @@ class _ExportHostedAppState extends State<ExportHostedApp> {
     if (exportAdminIsLoggedIn()) {
       if (_document == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Admin')),
+          appBar: AppBar(title: const Text('Content admin')),
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),

@@ -193,7 +193,7 @@ class _CatalogProductCell extends StatelessWidget {
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                         icon: const Icon(Icons.add_circle_outline, size: 20),
-                        onPressed: () => cart!.addToCart(name, sale),
+                        onPressed: () => cart!.addToCart(item),
                       ),
                   ],
                 ),
@@ -318,7 +318,7 @@ class _PriceRow extends StatelessWidget {
       spacing: compact ? 5 : 6,
       children: [
         Text(
-          catalogFormatMoney(sale),
+          catalogMoney(context, sale),
           style: theme.body(compact, size: 11).copyWith(
             color: theme.primary,
             fontWeight: FontWeight.w700,
@@ -326,7 +326,7 @@ class _PriceRow extends StatelessWidget {
         ),
         if (compareAt != null)
           Text(
-            catalogFormatMoney(compareAt!),
+            catalogMoney(context, compareAt!),
             style: theme.body(compact, size: 9).copyWith(
               decoration: TextDecoration.lineThrough,
               color: theme.text.withValues(alpha: 0.45),
