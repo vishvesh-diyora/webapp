@@ -96,11 +96,12 @@ abstract final class CatalogNextSkins {
         ),
       ),
       9 => _Horizontal(
-        height: compact ? 44 : 48,
+        height: compact ? 56 : 62,
         itemCount: categories.length,
-        separator: 0,
+        separator: compact ? 10 : 12,
         itemBuilder: (index) => _RunwayTab(
           label: labelOf(categories[index]),
+          image: categories[index]['image'] as String?,
           selected: index == selectedIndex,
           theme: theme,
           compact: compact,
@@ -109,11 +110,12 @@ abstract final class CatalogNextSkins {
         ),
       ),
       10 => _Horizontal(
-        height: compact ? 44 : 48,
+        height: compact ? 52 : 58,
         itemCount: categories.length,
         separator: compact ? 8 : 10,
         itemBuilder: (index) => _NeonChip(
           label: labelOf(categories[index]),
+          image: categories[index]['image'] as String?,
           selected: index == selectedIndex,
           theme: theme,
           compact: compact,
@@ -232,30 +234,41 @@ class _BrutalIndex extends StatelessWidget {
   Widget build(BuildContext context) {
     final gap = compact ? 8.0 : 10.0;
     final itemWidth = compact ? 148.0 : 168.0;
+    final thumb = compact ? 36.0 : 40.0;
     return _Horizontal(
-      height: compact ? 48 : 52,
+      height: compact ? 52 : 56,
       itemCount: categories.length,
       separator: gap,
       itemBuilder: (index) {
         final selected = index == selectedIndex;
+        final image = categories[index]['image'] as String?;
         return SizedBox(
-          width: itemWidth,
+          width: itemWidth + thumb + 4,
           child: Material(
             color: selected ? theme.accent : theme.surface,
             child: InkWell(
               onTap: () => onSelect(index),
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 10 : 12),
+                padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 8 : 10),
                 decoration: BoxDecoration(
                   border: Border.all(color: theme.text, width: selected ? 2.5 : 1.5),
                 ),
                 child: Row(
                   children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: SizedBox(
+                        width: thumb,
+                        height: thumb,
+                        child: _photo(image, theme),
+                      ),
+                    ),
+                    SizedBox(width: compact ? 8 : 10),
                     Text(
                       (index + 1).toString().padLeft(2, '0'),
                       style: theme.heading(compact, size: compact ? 14 : 16).copyWith(color: theme.text),
                     ),
-                    SizedBox(width: compact ? 8 : 10),
+                    SizedBox(width: compact ? 6 : 8),
                     Expanded(
                       child: Text(
                         labelOf(categories[index]).toUpperCase(),
@@ -332,6 +345,7 @@ class _OrganicChip extends StatelessWidget {
 class _RunwayTab extends StatelessWidget {
   const _RunwayTab({
     required this.label,
+    required this.image,
     required this.selected,
     required this.theme,
     required this.compact,
@@ -340,6 +354,7 @@ class _RunwayTab extends StatelessWidget {
   });
 
   final String label;
+  final String? image;
   final bool selected;
   final LayoutTheme theme;
   final bool compact;
@@ -348,6 +363,7 @@ class _RunwayTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+  final thumb = compact ? 32.0 : 36.0;
     return InkWell(
       onTap: onTap,
       child: Row(
@@ -356,6 +372,10 @@ class _RunwayTab extends StatelessWidget {
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              ClipOval(
+                child: SizedBox(width: thumb, height: thumb, child: _photo(image, theme)),
+              ),
+              SizedBox(height: compact ? 6 : 8),
               Text(
                 label.toUpperCase(),
                 style: theme
@@ -366,7 +386,7 @@ class _RunwayTab extends StatelessWidget {
                       color: selected ? theme.secondary : theme.text.withValues(alpha: 0.55),
                     ),
               ),
-              SizedBox(height: compact ? 6 : 8),
+              SizedBox(height: compact ? 4 : 6),
               Container(height: 1, width: selected ? 28 : 0, color: theme.primary),
             ],
           ),
@@ -387,6 +407,7 @@ class _RunwayTab extends StatelessWidget {
 class _NeonChip extends StatelessWidget {
   const _NeonChip({
     required this.label,
+    required this.image,
     required this.selected,
     required this.theme,
     required this.compact,
@@ -394,6 +415,7 @@ class _NeonChip extends StatelessWidget {
   });
 
   final String label;
+  final String? image;
   final bool selected;
   final LayoutTheme theme;
   final bool compact;
@@ -401,25 +423,36 @@ class _NeonChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final thumb = compact ? 28.0 : 32.0;
     return Material(
       color: selected ? theme.primary.withValues(alpha: 0.16) : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Container(
           alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
+          padding: EdgeInsets.fromLTRB(compact ? 6 : 8, compact ? 6 : 8, compact ? 10 : 12, compact ? 6 : 8),
           decoration: BoxDecoration(
             border: Border.all(color: selected ? theme.primary : theme.accent.withValues(alpha: 0.7)),
           ),
-          child: Text(
-            '> ${label.toUpperCase()}',
-            style: theme
-                .body(compact, size: 11)
-                .copyWith(
-                  color: selected ? theme.primary : theme.text,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(width: thumb, height: thumb, child: _photo(image, theme)),
+              ),
+              SizedBox(width: compact ? 8 : 10),
+              Text(
+                '> ${label.toUpperCase()}',
+                style: theme
+                    .body(compact, size: 11)
+                    .copyWith(
+                      color: selected ? theme.primary : theme.text,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+              ),
+            ],
           ),
         ),
       ),

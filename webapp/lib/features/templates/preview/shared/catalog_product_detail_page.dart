@@ -80,14 +80,7 @@ class CatalogProductDetailView extends StatelessWidget {
           compareAt: compareAt,
           showAddToCart: showAddToCart,
           cart: cart,
-          onAddToCart: cart == null
-              ? null
-              : () {
-                  cart.addToCart(item);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Added $name to cart')),
-                  );
-                },
+          onAddToCart: cart == null ? null : () => cart.addToCart(item),
         );
 
         final suggestions = CatalogProductSuggestionsSection(

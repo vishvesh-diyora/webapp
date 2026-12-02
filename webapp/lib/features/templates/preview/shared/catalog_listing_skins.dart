@@ -205,7 +205,7 @@ abstract final class CatalogListingSkins {
     }
 
     final height = switch (theme.variant) {
-      2 => compact ? 40.0 : 44.0,
+      2 => compact ? 44.0 : 48.0,
       3 => compact ? 118.0 : 132.0,
       4 => compact ? 108.0 : 122.0,
       _ => compact ? 64.0 : 72.0,
@@ -223,8 +223,9 @@ abstract final class CatalogListingSkins {
           final name = labelOf(category);
           final image = category['image'] as String?;
           return switch (theme.variant) {
-            2 => _TextTab(
+            2 => _SoftChip(
                 label: name,
+                image: image,
                 selected: selected,
                 theme: theme,
                 compact: compact,

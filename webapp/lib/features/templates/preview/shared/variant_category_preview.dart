@@ -30,7 +30,10 @@ class VariantCategoryPreview extends StatefulWidget {
     required this.secondaryTitle,
     required this.tertiaryTitle,
     this.showAddToCart = false,
+    this.onCatalogNavigatorReady,
   });
+
+  final ValueChanged<GlobalKey<NavigatorState>?>? onCatalogNavigatorReady;
 
   final WebsiteDocument document;
   final bool compact;
@@ -60,6 +63,37 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
 
   bool get mobileLayout => widget.mobileLayout;
 
+  bool get _isCatalogType =>
+      widget.document.type == CategoryType.ecommerce || widget.document.type == CategoryType.restaurantMenu;
+
+  void _syncCatalogNavigatorRegistration() {
+    void notify(GlobalKey<NavigatorState>? key) {
+      widget.onCatalogNavigatorReady?.call(key);
+      CatalogNavigatorRegistrar.maybeOf(context)?.register(key);
+    }
+
+    if (!_isCatalogType) {
+      notify(null);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      notify(_catalogNavigatorKey);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncCatalogNavigatorRegistration();
+  }
+
+  @override
+  void dispose() {
+    widget.onCatalogNavigatorReady?.call(null);
+    super.dispose();
+  }
+
   @override
   void didUpdateWidget(covariant VariantCategoryPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -68,6 +102,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
       _catalogSearchOpen = false;
       _catalogCategoryFilter = null;
       _searchQuery = '';
+      _syncCatalogNavigatorRegistration();
     }
   }
 

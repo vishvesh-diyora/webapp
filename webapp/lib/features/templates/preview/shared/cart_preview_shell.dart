@@ -19,6 +19,23 @@ class CartScope extends InheritedWidget {
   bool updateShouldNotify(CartScope oldWidget) => false;
 }
 
+/// Lets [VariantCategoryPreview] register its nested [Navigator] for in-template routes (cart, PDP).
+class CatalogNavigatorRegistrar extends InheritedWidget {
+  const CatalogNavigatorRegistrar({
+    super.key,
+    required this.register,
+    required super.child,
+  });
+
+  final ValueChanged<GlobalKey<NavigatorState>?> register;
+
+  static CatalogNavigatorRegistrar? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<CatalogNavigatorRegistrar>();
+
+  @override
+  bool updateShouldNotify(CatalogNavigatorRegistrar oldWidget) => false;
+}
+
 /// In-app cart bar for restaurant and ecommerce previews (mirrors published JS cart).
 class CartPreviewShell extends StatefulWidget {
   const CartPreviewShell({
@@ -40,6 +57,9 @@ class CartPreviewShell extends StatefulWidget {
 
 class _CartPreviewShellState extends State<CartPreviewShell> {
   final Map<String, _CartLine> _cart = {};
+  GlobalKey<NavigatorState>? _catalogNavigatorKey;
+  final GlobalKey<ScaffoldMessengerState> _templateMessengerKey = GlobalKey<ScaffoldMessengerState>();
+  bool _cartPageOpen = false;
 
   void _addItem(Map<String, dynamic> item) {
     final name = catalogItemLabel(item);
@@ -51,6 +71,23 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
       } else {
         _cart[name] = line.copyWith(qty: line.qty + 1);
       }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final count = _cart.values.fold<int>(0, (sum, line) => sum + line.qty);
+      final barHeight = widget.compact ? 64.0 : 72.0;
+      final bottomInset = count > 0 && !_cartPageOpen ? barHeight + 8 : 16.0;
+      final messenger = _templateMessengerKey.currentState;
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Added $name to cart'),
+            behavior: SnackBarBehavior.floating,
+            margin: EdgeInsets.fromLTRB(12, 0, 12, bottomInset),
+            duration: const Duration(seconds: 2),
+          ),
+        );
     });
   }
 
@@ -108,7 +145,12 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
     final isRestaurant = widget.document.type == CategoryType.restaurantMenu;
     final title = isRestaurant ? 'Your order' : 'Your cart';
 
-    await Navigator.of(context).push<void>(
+    final catalogNav = _catalogNavigatorKey?.currentState;
+    final navigator = catalogNav ?? Navigator.of(context);
+
+    setState(() => _cartPageOpen = true);
+    try {
+    await navigator.push<void>(
       MaterialPageRoute<void>(
         builder: (navContext) {
           return StatefulBuilder(
@@ -152,7 +194,9 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
         },
       ),
     );
-    setState(() {});
+    } finally {
+      if (mounted) setState(() => _cartPageOpen = false);
+    }
   }
 
   @override
@@ -164,13 +208,17 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
     final count = _cart.values.fold<int>(0, (sum, line) => sum + line.qty);
 
     final barHeight = widget.compact ? 64.0 : 72.0;
-    final showCartBar = count > 0;
+    final showCartBar = count > 0 && !_cartPageOpen;
 
     final currencySymbol = catalogCurrencyFromPrimary(primary);
 
-    return CatalogCurrencyScope(
+    return ScaffoldMessenger(
+      key: _templateMessengerKey,
+      child: CatalogCurrencyScope(
       symbol: currencySymbol,
-      child: CartScope(
+      child: CatalogNavigatorRegistrar(
+        register: (key) => setState(() => _catalogNavigatorKey = key),
+        child: CartScope(
       addToCart: _addItem,
       child: Stack(
         children: [
@@ -239,7 +287,9 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
             ),
         ],
       ),
-    ),
+        ),
+      ),
+      ),
     );
   }
 }
