@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_item_pricing.dart';
 
@@ -63,6 +64,13 @@ class CatalogSortDropdown extends StatelessWidget {
     required bool selected,
     double size = 12,
   }) {
+    if (PreviewPerformance.exportHosted) {
+      return theme.body(compact, size: size).copyWith(
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? theme.primary : theme.text,
+            height: 1.25,
+          );
+    }
     return GoogleFonts.plusJakartaSans(
       fontSize: (compact ? size * 0.95 : size) * theme.fontScale,
       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:webapp/core/domain/category_type.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
 import 'package:webapp/features/templates/preview/layouts/site_layout_blocks.dart';
 import 'package:webapp/features/templates/preview/shared/cart_preview_shell.dart';
@@ -8,6 +9,7 @@ import 'package:webapp/features/templates/preview/shared/catalog_item_pricing.da
 import 'package:webapp/features/templates/preview/shared/catalog_listing_skins.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_search_icon.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_sort_controls.dart';
+import 'package:webapp/features/templates/preview/shared/catalog_nav_routes.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_product_detail_page.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_product_grid.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_product_reels_carousel.dart';
@@ -147,10 +149,50 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
 
   bool get _isRestaurantCatalog => widget.document.type == CategoryType.restaurantMenu;
 
-  void _openProductDetail(Map<String, dynamic> item) {
-    _catalogNavigatorKey.currentState?.pushNamed(
-      _productDetailRoute,
-      arguments: item,
+  void _openProductDetail(Map<String, dynamic> item, {bool replace = false}) {
+    final navigator = _catalogNavigatorKey.currentState;
+    if (navigator == null) return;
+    if (replace) {
+      final primary = widget.document.blockByContentType(ContentType.primary)?.contentData ?? const {};
+      final tertiary = widget.document.blockByContentType(ContentType.tertiary)?.contentData ?? const {};
+      final theme = LayoutTheme.fromContent(primary);
+      final cart = CartScope.maybeOf(context);
+      final catalogItems = _list(tertiary, keys: const ['products', 'menuItems']);
+      navigator.pushReplacement(
+        _catalogProductDetailRoute(
+          RouteSettings(name: _productDetailRoute, arguments: item),
+          theme,
+          cart,
+          catalogItems,
+          animate: false,
+        ),
+      );
+      return;
+    }
+    navigator.pushNamed(_productDetailRoute, arguments: item);
+  }
+
+  Route<void> _catalogProductDetailRoute(
+    RouteSettings settings,
+    LayoutTheme theme,
+    CartScope? cart,
+    List<Map<String, dynamic>> catalogItems, {
+    bool animate = true,
+  }) {
+    final item = settings.arguments! as Map<String, dynamic>;
+    return catalogOpaquePageRoute(
+      settings: settings,
+      theme: theme,
+      animate: animate,
+      child: Builder(
+        builder: (navContext) => _buildCatalogProductDetailScreen(
+          navContext: navContext,
+          item: item,
+          theme: theme,
+          cart: cart,
+          catalogItems: catalogItems,
+        ),
+      ),
     );
   }
 
@@ -158,7 +200,8 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     return _isRestaurantCatalog ? 'Menu item' : 'Product';
   }
 
-  Widget _catalogProductsBlock({
+  void _addCatalogProductsSlivers(
+    List<Widget> slivers, {
     required String title,
     required List<Map<String, dynamic>> items,
     required LayoutTheme theme,
@@ -166,47 +209,243 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     required ValueChanged<Map<String, dynamic>> onProductTap,
   }) {
     final sorted = sortCatalogItems(items, _catalogSort);
-    final listing = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CatalogSortDropdown(
-          value: _catalogSort,
-          theme: theme,
-          compact: compact,
-          onChanged: (value) => setState(() => _catalogSort = value),
+    final emptyMessage = _catalogListingOpen
+        ? (_searchQuery.trim().isEmpty ? 'No items to show.' : 'No matches found.')
+        : 'No items to show.';
+
+    Widget headerBlock({required bool includeTitle}) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (includeTitle) ...[
+            Text(title.toUpperCase(), style: theme.body(compact, size: 10).copyWith(letterSpacing: 2)),
+            SizedBox(height: compact ? 8 : 12),
+          ],
+          CatalogSortDropdown(
+            value: _catalogSort,
+            theme: theme,
+            compact: compact,
+            onChanged: (value) => setState(() => _catalogSort = value),
+          ),
+          if (sorted.isEmpty) ...[
+            SizedBox(height: compact ? 10 : 12),
+            Text(emptyMessage, style: theme.body(compact, size: 12)),
+          ],
+        ],
+      );
+    }
+
+    if (CatalogListingSkins.isCustom(theme.variant) && !PreviewPerformance.efficientCatalogProductGrid) {
+      slivers.add(
+        SliverPadding(
+          padding: theme.pad(compact),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CatalogListingSkins.sectionHeader(title, theme, compact),
+                SizedBox(height: compact ? 12 : 14),
+                headerBlock(includeTitle: false),
+                if (sorted.isNotEmpty) ...[
+                  SizedBox(height: compact ? 10 : 12),
+                  _tertiaryItems(sorted, theme, theme.tertiaryLayout, cart, onProductTap: onProductTap),
+                ],
+              ],
+            ),
+          ),
         ),
-        SizedBox(height: compact ? 10 : 12),
-        sorted.isEmpty
-            ? Padding(
-                padding: EdgeInsets.symmetric(vertical: compact ? 8 : 12),
-                child: Text(
-                  _catalogListingOpen
-                      ? (_searchQuery.trim().isEmpty
-                          ? 'No items to show.'
-                          : 'No matches found.')
-                      : 'No items to show.',
-                  style: theme.body(compact, size: 12),
-                ),
-              )
-            : _tertiaryItems(sorted, theme, theme.tertiaryLayout, cart, onProductTap: onProductTap),
-      ],
-    );
+      );
+      return;
+    }
 
     if (CatalogListingSkins.isCustom(theme.variant)) {
-      return Padding(
-        padding: theme.pad(compact),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CatalogListingSkins.sectionHeader(title, theme, compact),
-            SizedBox(height: compact ? 12 : 14),
-            listing,
-          ],
+      slivers.add(
+        SliverPadding(
+          padding: theme.pad(compact),
+          sliver: SliverToBoxAdapter(child: CatalogListingSkins.sectionHeader(title, theme, compact)),
         ),
       );
     }
 
-    return _block(title, listing, theme);
+    slivers.add(
+      SliverPadding(
+        padding: theme.pad(compact),
+        sliver: SliverToBoxAdapter(
+          child: headerBlock(includeTitle: !CatalogListingSkins.isCustom(theme.variant)),
+        ),
+      ),
+    );
+    if (sorted.isEmpty) return;
+
+    final pad = theme.pad(compact);
+  slivers.add(
+      CatalogProductGrid.buildSliver(
+        items: sorted,
+        theme: theme,
+        compact: compact,
+        showAddToCart: widget.showAddToCart,
+        padding: EdgeInsets.fromLTRB(pad.left, 0, pad.right, pad.bottom),
+        cart: cart,
+        onProductTap: onProductTap,
+      ),
+    );
+  }
+
+  void _addCatalogSectionSlivers(
+    List<Widget> slivers, {
+    required Map<String, dynamic> primary,
+    required Map<String, dynamic> secondary,
+    required Map<String, dynamic> tertiary,
+    required LayoutTheme theme,
+    required CartScope? cart,
+  }) {
+    final categories = _list(secondary, keys: const ['categories']);
+    final allItems = _list(tertiary, keys: const ['products', 'menuItems']);
+    final onProductTap = _openProductDetail;
+    final reels = resolveCatalogReels(
+      rawReels: primary['reels'] as List?,
+      products: allItems,
+    );
+
+    if (PreviewPerformance.showCatalogReels && reels.isNotEmpty) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: CatalogProductReelsCarousel(
+            reels: reels,
+            theme: theme,
+            compact: compact,
+            onReelTap: onProductTap,
+            title: _isRestaurantCatalog ? 'Menu reels' : 'Shop reels',
+          ),
+        ),
+      );
+    }
+
+    if (categories.isEmpty) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: _block(widget.secondaryTitle, _secondary(secondary, theme, theme.secondaryLayout), theme),
+        ),
+      );
+      _addCatalogProductsSlivers(
+        slivers,
+        title: widget.tertiaryTitle,
+        items: allItems,
+        theme: theme,
+        cart: cart,
+        onProductTap: onProductTap,
+      );
+      return;
+    }
+
+    final categoryTitle = widget.document.type == CategoryType.restaurantMenu
+        ? 'Categories'
+        : widget.secondaryTitle;
+
+    void onCategoryTap(int index) => _openCatalogCategory(_label(categories[index]));
+
+    slivers.add(
+      SliverToBoxAdapter(
+        child: CatalogListingSkins.isCustom(theme.variant)
+            ? CatalogListingSkins.categoryBlock(
+                title: categoryTitle,
+                categories: categories,
+                selectedIndex: -1,
+                theme: theme,
+                compact: compact,
+                onSelect: onCategoryTap,
+                labelOf: _label,
+              )
+            : Padding(
+                padding: theme.pad(compact),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      categoryTitle.toUpperCase(),
+                      style: theme.body(compact, size: 10).copyWith(letterSpacing: 2),
+                    ),
+                    SizedBox(height: compact ? 10 : 12),
+                    SizedBox(
+                      height: compact ? 118 : 132,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: categories.length,
+                        separatorBuilder: (_, _) => SizedBox(width: compact ? 12 : 16),
+                        itemBuilder: (context, index) {
+                          return GestureDetector(
+                            onTap: () => onCategoryTap(index),
+                            child: _categoryRoundTile(
+                              categories[index],
+                              theme: theme,
+                              selected: false,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+
+    _addCatalogProductsSlivers(
+      slivers,
+      title: widget.tertiaryTitle,
+      items: allItems,
+      theme: theme,
+      cart: cart,
+      onProductTap: onProductTap,
+    );
+  }
+
+  Widget _performanceScrollView(List<Widget> slivers) {
+    return CustomScrollView(
+      scrollCacheExtent: PreviewPerformance.scrollCache,
+      physics: const ClampingScrollPhysics(),
+      slivers: slivers,
+    );
+  }
+
+  Widget _buildCatalogHomeScroll({
+    required Map<String, dynamic> primary,
+    required Map<String, dynamic> secondary,
+    required Map<String, dynamic> tertiary,
+    required LayoutTheme theme,
+    required CartScope? cart,
+    required String? logo,
+    required String title,
+    required String tagline,
+  }) {
+    final slivers = <Widget>[
+      if (theme.navStyle != 'bottom')
+        SliverToBoxAdapter(
+          child: SiteNavBar(
+            theme: theme,
+            title: title,
+            subtitle: tagline,
+            compact: widget.compact,
+            mobileLayout: true,
+            logo: logo,
+            onSearchTap: _openCatalogSearch,
+          ),
+        ),
+      SliverToBoxAdapter(child: _catalogBanners(primary, theme)),
+    ];
+
+    _addCatalogSectionSlivers(
+      slivers,
+      primary: primary,
+      secondary: secondary,
+      tertiary: tertiary,
+      theme: theme,
+      cart: cart,
+    );
+
+    slivers.add(SliverToBoxAdapter(child: CatalogStoreFooter(primary: primary, theme: theme, compact: compact)));
+
+    return _performanceScrollView(slivers);
   }
 
   @override
@@ -233,23 +472,17 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
         color: theme.background,
         child: Navigator(
           key: _catalogNavigatorKey,
+          initialRoute: '/',
           onGenerateRoute: (settings) {
             final name = settings.name ?? '/';
             if (name == _productDetailRoute) {
-              final item = settings.arguments! as Map<String, dynamic>;
-              return MaterialPageRoute<void>(
-                settings: settings,
-                builder: (navContext) => _buildCatalogProductDetailScreen(
-                  navContext: navContext,
-                  item: item,
-                  theme: theme,
-                  cart: cart,
-                  catalogItems: catalogItems,
-                ),
-              );
+              return _catalogProductDetailRoute(settings, theme, cart, catalogItems);
             }
-            return MaterialPageRoute<void>(
-              builder: (_) => _buildCatalogMainScreen(
+            return catalogOpaquePageRoute(
+              settings: const RouteSettings(name: '/'),
+              theme: theme,
+              animate: false,
+              child: _buildCatalogMainScreen(
                 primary: primary,
                 secondary: secondary,
                 tertiary: tertiary,
@@ -395,12 +628,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
       showAddToCart: widget.showAddToCart,
       isRestaurant: _isRestaurantCatalog,
       allProducts: catalogItems,
-      onProductTap: (next) {
-        _catalogNavigatorKey.currentState?.pushReplacementNamed(
-          _productDetailRoute,
-          arguments: next,
-        );
-      },
+      onProductTap: (next) => _openProductDetail(next, replace: true),
     );
 
     return Column(
@@ -431,43 +659,47 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
             .toList()
         : catalogItems;
     final filtered = _filterCatalogItemsByQuery(scopedItems);
-    final sections = <Widget>[
-      SiteNavBar(
-        theme: theme,
-        title: _catalogSearchNavTitle(),
-        compact: widget.compact,
-        mobileLayout: widget.mobileLayout,
-        onBackTap: _closeCatalogSearch,
-      ),
-      Padding(
-        padding: theme.pad(compact),
-        child: TextField(
-          autofocus: _catalogCategoryFilter == null,
-          onChanged: (value) => setState(() => _searchQuery = value),
-          decoration: InputDecoration(
-            hintText: 'Search by name…',
-            prefixIcon: CatalogSearchIcon.fieldPrefix(theme, compact: widget.compact),
-            filled: true,
-            fillColor: theme.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(theme.radius),
-              borderSide: BorderSide(color: theme.text.withValues(alpha: 0.12)),
-            ),
-          ),
-          style: theme.body(compact, size: 14),
+    final slivers = <Widget>[
+      SliverToBoxAdapter(
+        child: SiteNavBar(
+          theme: theme,
+          title: _catalogSearchNavTitle(),
+          compact: widget.compact,
+          mobileLayout: widget.mobileLayout,
+          onBackTap: _closeCatalogSearch,
         ),
       ),
-      _catalogProductsBlock(
-        title: widget.tertiaryTitle,
-        items: filtered,
-        theme: theme,
-        cart: cart,
-        onProductTap: _openProductDetail,
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: theme.pad(compact),
+          child: TextField(
+            autofocus: _catalogCategoryFilter == null,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            decoration: InputDecoration(
+              hintText: 'Search by name…',
+              prefixIcon: CatalogSearchIcon.fieldPrefix(theme, compact: widget.compact),
+              filled: true,
+              fillColor: theme.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(theme.radius),
+                borderSide: BorderSide(color: theme.text.withValues(alpha: 0.12)),
+              ),
+            ),
+            style: theme.body(compact, size: 14),
+          ),
+        ),
       ),
-      CatalogStoreFooter(primary: primary, theme: theme, compact: widget.compact),
     ];
-
-    return ListView(padding: EdgeInsets.zero, children: sections);
+    _addCatalogProductsSlivers(
+      slivers,
+      title: widget.tertiaryTitle,
+      items: filtered,
+      theme: theme,
+      cart: cart,
+      onProductTap: _openProductDetail,
+    );
+    slivers.add(SliverToBoxAdapter(child: CatalogStoreFooter(primary: primary, theme: theme, compact: compact)));
+    return _performanceScrollView(slivers);
   }
 
   Widget _buildContent({
@@ -484,62 +716,77 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     required bool isCatalogType,
     required List<Map<String, dynamic>> catalogItems,
   }) {
+    if (isCatalogType) {
+      return _buildCatalogHomeScroll(
+        primary: primary,
+        secondary: secondary,
+        tertiary: tertiary,
+        theme: theme,
+        cart: cart,
+        logo: logo,
+        title: title,
+        tagline: tagline,
+      );
+    }
+
     final isBusiness = widget.document.type == CategoryType.businessProfile;
     final businessBannersOn = isBusiness && _showBusinessBanners(primary);
-    final usesStoreFooter = isCatalogType;
-    final sections = <Widget>[
+
+    final slivers = <Widget>[
       if (theme.navStyle != 'bottom' &&
-          (isCatalogType || theme.navStyle != 'sidebar' || widget.mobileLayout))
-        SiteNavBar(
-          theme: theme,
-          title: title,
-          subtitle: isCatalogType || businessBannersOn ? tagline : null,
-          compact: widget.compact,
-          mobileLayout: isCatalogType ? true : widget.mobileLayout,
-          logo: logo,
-          onSearchTap: isCatalogType ? _openCatalogSearch : null,
+          (theme.navStyle != 'sidebar' || widget.mobileLayout))
+        SliverToBoxAdapter(
+          child: SiteNavBar(
+            theme: theme,
+            title: title,
+            subtitle: businessBannersOn ? tagline : null,
+            compact: widget.compact,
+            mobileLayout: widget.mobileLayout,
+            logo: logo,
+          ),
         ),
-      if (isCatalogType || businessBannersOn) _catalogBanners(primary, theme),
-      if (!isCatalogType && !businessBannersOn)
-        SiteHero(
-          theme: theme,
-          title: title,
-          subtitle: tagline,
-          compact: widget.compact,
-          mobileLayout: widget.mobileLayout,
-          logo: logo,
-          description: widget.document.description,
+      if (businessBannersOn) SliverToBoxAdapter(child: _catalogBanners(primary, theme)),
+      if (!businessBannersOn)
+        SliverToBoxAdapter(
+          child: SiteHero(
+            theme: theme,
+            title: title,
+            subtitle: tagline,
+            compact: widget.compact,
+            mobileLayout: widget.mobileLayout,
+            logo: logo,
+            description: widget.document.description,
+          ),
         ),
-      if (primary['mapEmbed'] != null && (primary['mapEmbed'] as String).isNotEmpty) _mapBlock(primary, theme),
-      if (isCatalogType)
-        _catalogSection(
-          primary: primary,
-          secondary: secondary,
-          tertiary: tertiary,
-          theme: theme,
-          cart: cart,
-        )
-      else if (isBusiness)
-        ProfileSiteSections(
+      if (primary['mapEmbed'] != null && (primary['mapEmbed'] as String).isNotEmpty)
+        SliverToBoxAdapter(child: _mapBlock(primary, theme)),
+      if (isBusiness)
+        ...ProfileSiteSections(
           document: widget.document,
           compact: widget.compact,
           theme: theme,
-        )
+        ).toSlivers()
       else ...[
-        _block(widget.secondaryTitle, _secondary(secondary, theme, theme.secondaryLayout), theme),
-        _block(widget.tertiaryTitle, _tertiary(tertiary, theme, theme.tertiaryLayout, cart), theme),
+        SliverToBoxAdapter(child: _block(widget.secondaryTitle, _secondary(secondary, theme, theme.secondaryLayout), theme)),
+        SliverToBoxAdapter(child: _block(widget.tertiaryTitle, _tertiary(tertiary, theme, theme.tertiaryLayout, cart), theme)),
       ],
-      if (usesStoreFooter)
-        CatalogStoreFooter(primary: primary, theme: theme, compact: widget.compact)
-      else
-        SiteFooter(theme: theme, compact: widget.compact, phone: phone, email: email, title: title),
+      SliverToBoxAdapter(
+        child: SiteFooter(theme: theme, compact: widget.compact, phone: phone, email: email, title: title),
+      ),
     ];
 
-    if (theme.layout == 'magazine') {
-      sections.insert(sections.length - 2, sections.removeAt(sections.length - 3));
+    if (theme.layout == 'magazine' && slivers.length > 3) {
+      final footer = slivers.removeLast();
+      final movable = slivers.removeAt(slivers.length - 2);
+      slivers.insert(slivers.length - 1, movable);
+      slivers.add(footer);
     }
 
-    return ListView(padding: EdgeInsets.zero, children: sections);
+    return CustomScrollView(
+      scrollCacheExtent: PreviewPerformance.scrollCache,
+      physics: const ClampingScrollPhysics(),
+      slivers: slivers,
+    );
   }
 
   bool _showBusinessBanners(Map<String, dynamic> primary) {
@@ -555,107 +802,6 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
       banners: banners,
       theme: theme,
       compact: compact,
-    );
-  }
-
-  Widget _catalogSection({
-    required Map<String, dynamic> primary,
-    required Map<String, dynamic> secondary,
-    required Map<String, dynamic> tertiary,
-    required LayoutTheme theme,
-    required CartScope? cart,
-  }) {
-    final categories = _list(secondary, keys: const ['categories']);
-    final allItems = _list(tertiary, keys: const ['products', 'menuItems']);
-    final onProductTap = _openProductDetail;
-    final reels = resolveCatalogReels(
-      rawReels: primary['reels'] as List?,
-      products: allItems,
-    );
-    final reelsStrip = CatalogProductReelsCarousel(
-      reels: reels,
-      theme: theme,
-      compact: compact,
-      onReelTap: onProductTap,
-      title: _isRestaurantCatalog ? 'Menu reels' : 'Shop reels',
-    );
-
-    if (categories.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          reelsStrip,
-          _block(widget.secondaryTitle, _secondary(secondary, theme, theme.secondaryLayout), theme),
-          _catalogProductsBlock(
-            title: widget.tertiaryTitle,
-            items: allItems,
-            theme: theme,
-            cart: cart,
-            onProductTap: onProductTap,
-          ),
-        ],
-      );
-    }
-
-    final categoryTitle = widget.document.type == CategoryType.restaurantMenu
-        ? 'Categories'
-        : widget.secondaryTitle;
-
-    void onCategoryTap(int index) => _openCatalogCategory(_label(categories[index]));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        reelsStrip,
-        CatalogListingSkins.isCustom(theme.variant)
-            ? CatalogListingSkins.categoryBlock(
-                title: categoryTitle,
-                categories: categories,
-                selectedIndex: -1,
-                theme: theme,
-                compact: compact,
-                onSelect: onCategoryTap,
-                labelOf: _label,
-              )
-            : Padding(
-                padding: theme.pad(compact),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      categoryTitle.toUpperCase(),
-                      style: theme.body(compact, size: 10).copyWith(letterSpacing: 2),
-                    ),
-                    SizedBox(height: compact ? 10 : 12),
-                    SizedBox(
-                      height: compact ? 118 : 132,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: categories.length,
-                        separatorBuilder: (_, _) => SizedBox(width: compact ? 12 : 16),
-                        itemBuilder: (context, index) {
-                          return GestureDetector(
-                            onTap: () => onCategoryTap(index),
-                            child: _categoryRoundTile(
-                              categories[index],
-                              theme: theme,
-                              selected: false,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-        _catalogProductsBlock(
-          title: widget.tertiaryTitle,
-          items: allItems,
-          theme: theme,
-          cart: cart,
-          onProductTap: onProductTap,
-        ),
-      ],
     );
   }
 

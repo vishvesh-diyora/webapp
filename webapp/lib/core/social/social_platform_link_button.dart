@@ -16,8 +16,9 @@ class SocialPlatformLinkButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asset = SocialPlatforms.assetFor(platformId);
-  final canOpen = url.trim().isNotEmpty;
+    final resolvedId = SocialPlatforms.resolvePlatformId(platformId: platformId, url: url);
+    final asset = SocialPlatforms.byId(resolvedId)?.assetPath;
+    final canOpen = url.trim().isNotEmpty;
 
     return Material(
       color: Colors.transparent,
@@ -28,10 +29,23 @@ class SocialPlatformLinkButton extends StatelessWidget {
           width: size,
           height: size,
           child: asset != null
-              ? Image.asset(asset, width: size, height: size, fit: BoxFit.contain)
-              : Icon(Icons.link_rounded, size: size * 0.5, color: const Color(0xFF64748B)),
+              ? Image.asset(
+                  asset,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, _, _) => _fallbackIcon(resolvedId),
+                )
+              : _fallbackIcon(resolvedId),
         ),
       ),
     );
+  }
+
+  static Widget _fallbackIcon(String platformId) {
+    // Should only happen for unsupported networks; never Material “fake” brand icons.
+    return Icon(Icons.link_rounded, size: 20, color: const Color(0xFF64748B));
   }
 }

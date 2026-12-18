@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webapp/core/social/social_platform_link_button.dart';
-import 'package:webapp/core/social/social_platforms.dart';
+import 'package:webapp/core/social/social_links_icon_row.dart';
+import 'package:webapp/core/social/social_links_resolver.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
 
 /// Contact + social footer for ecommerce, restaurant, and business profile previews.
@@ -22,7 +22,7 @@ class CatalogStoreFooter extends StatelessWidget {
     final email = primary['email'] as String? ?? '';
     final address = primary['address'] as String? ?? '';
     final phone = _displayPhone(primary);
-    final social = _resolveSocialLinks(primary);
+    final social = SocialLinksResolver.fromPrimary(primary);
 
     if (email.isEmpty && address.isEmpty && phone.isEmpty && social.isEmpty) {
       return const SizedBox.shrink();
@@ -108,19 +108,7 @@ class CatalogStoreFooter extends StatelessWidget {
             _row(Icons.location_on_outlined, address, foreground: foreground, iconColor: iconColor),
             SizedBox(height: compact ? 12 : 14),
           ],
-          if (social.isNotEmpty)
-            Wrap(
-              spacing: compact ? 10 : 12,
-              runSpacing: compact ? 10 : 12,
-              children: [
-                for (final link in social)
-                  SocialPlatformLinkButton(
-                    platformId: link.platformId,
-                    url: link.url,
-                    size: compact ? 40 : 44,
-                  ),
-              ],
-            ),
+          SocialLinksIconRow(links: social, compact: compact),
         ],
       ),
     );
@@ -182,47 +170,4 @@ class CatalogStoreFooter extends StatelessWidget {
     );
   }
 
-  static List<_SocialLink> _resolveSocialLinks(Map<String, dynamic> primary) {
-    final links = <_SocialLink>[];
-    final seen = <String>{};
-
-    void add(String platformId, String? url) {
-      final trimmed = url?.trim() ?? '';
-      if (trimmed.isEmpty || seen.contains(trimmed)) return;
-      seen.add(trimmed);
-      links.add(_SocialLink(platformId: platformId, url: trimmed));
-    }
-
-    final raw = primary['socialLinks'];
-    if (raw is List) {
-      for (final item in raw) {
-        if (item is! Map) continue;
-        final url = item['url'] as String? ?? '';
-        final key = SocialPlatforms.normalizeId(item['icon'] as String? ?? item['platform'] as String?);
-        add(key, url);
-      }
-    }
-
-    add(SocialPlatforms.instagram.id, primary['instagram'] as String?);
-    add(SocialPlatforms.facebook.id, primary['facebook'] as String?);
-    add('whatsapp', _whatsappUrl(primary['whatsapp'] as String?));
-    add(SocialPlatforms.twitter.id, primary['twitter'] as String?);
-    add(SocialPlatforms.linkedin.id, primary['linkedin'] as String?);
-
-    return links;
-  }
-
-  static String? _whatsappUrl(String? phone) {
-    if (phone == null || phone.trim().isEmpty) return null;
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return null;
-    return 'https://wa.me/$digits';
-  }
-
-}
-
-class _SocialLink {
-  const _SocialLink({required this.platformId, required this.url});
-  final String platformId;
-  final String url;
 }

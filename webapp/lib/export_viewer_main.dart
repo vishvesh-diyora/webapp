@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/export_admin/export_admin_editor_screen.dart';
 import 'package:webapp/features/export_admin/export_admin_theme.dart';
+import 'package:webapp/features/export_admin/export_public_theme.dart';
 import 'package:webapp/features/export_admin/export_admin_login_screen.dart';
 import 'package:webapp/features/export_admin/export_admin_session.dart';
 import 'package:webapp/features/export_admin/export_runtime_config.dart';
@@ -15,7 +17,7 @@ import 'package:webapp/features/website/domain/entities/website_document.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.config.allowRuntimeFetching = true;
+  GoogleFonts.config.allowRuntimeFetching = !PreviewPerformance.exportHosted;
   usePathUrlStrategy();
   final startOnAdmin = exportViewerIsAdminPath();
   exportViewerPinAdminPathIfNeeded(startOnAdmin);
@@ -97,7 +99,7 @@ class _ExportHostedAppState extends State<ExportHostedApp> {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: theme,
+      theme: ExportPublicTheme.data,
       title: _document?.name ?? 'Website',
       home: _buildPublicBody(),
     );
@@ -173,15 +175,23 @@ class _PublicSiteShell extends StatelessWidget {
           mobileProfileLayout: mobileProfileLayout,
         );
 
+        Widget body = CategoryTemplatePreviewContent(
+          document: document,
+          compact: compact,
+          mobileProfileLayout: mobileProfileLayout,
+        );
+        if (PreviewPerformance.disableUiAnimations) {
+          body = MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: body,
+          );
+        }
+
         return Scaffold(
           backgroundColor: screenBg.color ?? const Color(0xFFF8FAFC),
           body: DecoratedBox(
             decoration: screenBg.decoration ?? BoxDecoration(color: screenBg.color),
-            child: CategoryTemplatePreviewContent(
-              document: document,
-              compact: compact,
-              mobileProfileLayout: mobileProfileLayout,
-            ),
+            child: body,
           ),
         );
       },

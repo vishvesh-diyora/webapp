@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/templates/preview/template_preview_image_resolver.dart';
 import 'package:webapp/features/templates/preview/website_preview_renderer.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
@@ -18,8 +19,9 @@ class CategoryTemplatePreviewContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final previewDocument =
-        TemplatePreviewImageResolver.documentWithPreviewImages(document);
+    final previewDocument = PreviewPerformance.exportHosted
+        ? document
+        : TemplatePreviewImageResolver.documentWithPreviewImages(document);
     return WebsitePreviewRenderer(
       document: previewDocument,
       compact: compact,

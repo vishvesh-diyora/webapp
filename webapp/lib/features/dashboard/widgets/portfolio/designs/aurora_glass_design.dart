@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/dashboard/models/category_template.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_avatar.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_helpers.dart';
@@ -74,20 +75,27 @@ class AuroraGlassDesign extends StatelessWidget {
     ),
   );
 
-  Widget _glass({required Widget child, required bool c}) => ClipRRect(
-    borderRadius: BorderRadius.circular(c ? 16 : 20),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(c ? 16 : 20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-        ),
-        child: child,
+  Widget _glass({required Widget child, required bool c}) {
+    final radius = BorderRadius.circular(c ? 16 : 20);
+    final box = Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: PreviewPerformance.reduceMotion ? 0.12 : 0.07),
+        borderRadius: radius,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
-    ),
-  );
+      child: child,
+    );
+    if (PreviewPerformance.reduceMotion) {
+      return ClipRRect(borderRadius: radius, child: box);
+    }
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: box,
+      ),
+    );
+  }
 
   Widget _hero(bool c) {
     final p = PortfolioDesignHelpers.profile;

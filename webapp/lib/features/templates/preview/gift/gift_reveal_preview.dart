@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/core/services/image_asset_service.dart';
 import 'package:webapp/features/templates/preview/layouts/site_layout_blocks.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
@@ -36,7 +37,10 @@ class _GiftRevealPreviewState extends State<GiftRevealPreview> with TickerProvid
   @override
   void initState() {
     super.initState();
-    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
+    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 2));
+    if (PreviewPerformance.giftParticleEffects) {
+      _anim.repeat();
+    }
     _startSequence();
   }
 
@@ -100,14 +104,22 @@ class _GiftRevealPreviewState extends State<GiftRevealPreview> with TickerProvid
         children: [
           ListView(
             padding: EdgeInsets.zero,
+            scrollCacheExtent: PreviewPerformance.scrollCache,
+            physics: const ClampingScrollPhysics(),
             children: [
               SiteNavBar(theme: theme, title: primary['title'] as String? ?? widget.document.name, compact: widget.compact, mobileLayout: widget.mobileLayout),
               ..._layoutBody(primary, secondary, tertiary, theme, animation, musicUrl, messages, revealImages),
               SiteFooter(theme: theme, compact: widget.compact, phone: '', email: '', title: widget.document.name),
             ],
           ),
-          if (_revealed && (animation == 'confetti' || animation == 'fireworks' || animation == 'sparkle')) _ConfettiOverlay(controller: _anim),
-          if (_revealed && (animation == 'heartBurst' || animation == 'balloon')) _HeartOverlay(controller: _anim),
+          if (PreviewPerformance.giftParticleEffects &&
+              _revealed &&
+              (animation == 'confetti' || animation == 'fireworks' || animation == 'sparkle'))
+            _ConfettiOverlay(controller: _anim),
+          if (PreviewPerformance.giftParticleEffects &&
+              _revealed &&
+              (animation == 'heartBurst' || animation == 'balloon'))
+            _HeartOverlay(controller: _anim),
         ],
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_avatar.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
 import 'package:webapp/features/templates/preview/shared/site_image.dart';
@@ -45,6 +46,7 @@ class _CatalogAutoBannerCarouselState extends State<CatalogAutoBannerCarousel> {
 
   void _startAutoScroll() {
     _timer?.cancel();
+    if (!PreviewPerformance.autoplayCatalogBanners) return;
     if (widget.banners.length <= 1) return;
     _timer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || widget.banners.isEmpty) return;
@@ -68,6 +70,10 @@ class _CatalogAutoBannerCarouselState extends State<CatalogAutoBannerCarousel> {
   Widget build(BuildContext context) {
     final banners = widget.banners.take(3).toList();
     if (banners.isEmpty) return const SizedBox.shrink();
+
+    if (PreviewPerformance.staticCatalogBanners) {
+      return _staticBanner(banners.first);
+    }
 
     final variant = widget.theme.variant;
     final height = switch (variant) {
@@ -129,6 +135,18 @@ class _CatalogAutoBannerCarouselState extends State<CatalogAutoBannerCarousel> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _staticBanner(Map<String, dynamic> banner) {
+    final height = widget.compact ? 160.0 : 200.0;
+    return Padding(
+      padding: widget.theme.pad(widget.compact),
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: _BannerSlide(banner: banner, theme: widget.theme),
       ),
     );
   }

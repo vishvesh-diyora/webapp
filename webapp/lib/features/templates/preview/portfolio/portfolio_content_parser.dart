@@ -53,7 +53,11 @@ abstract final class PortfolioContentParser {
                 if (label != null && label.trim().isNotEmpty) return label.trim();
                 return SocialPlatforms.labelFor(item['icon'] as String?);
               }(),
-              platformId: SocialPlatforms.normalizeId(item['icon'] as String? ?? item['platform'] as String?),
+              platformId: SocialPlatforms.resolvePlatformId(
+                platformId: item['icon'] as String?,
+                platformLabel: item['platform'] as String?,
+                url: item['url'] as String? ?? '',
+              ),
               url: item['url'] as String? ?? '',
             ),
       ],

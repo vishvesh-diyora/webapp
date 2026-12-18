@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/dashboard/models/category_template.dart';
 import 'package:webapp/features/templates/preview/portfolio/portfolio_profile_trailing.dart';
+import 'package:webapp/features/templates/preview/shared/profile_site_sections.dart';
 import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
 
 /// Unique motion preset per portfolio template.
@@ -70,6 +72,7 @@ class _PortfolioMotionLayerState extends State<PortfolioMotionLayer>
 
   @override
   Widget build(BuildContext context) {
+    if (PreviewPerformance.reduceMotion) return widget.child;
     return AnimatedBuilder(
       animation: _t,
       builder: (context, child) {
@@ -153,7 +156,10 @@ class _PortfolioFloatLoopState extends State<PortfolioFloatLoop>
     _c = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2800),
-    )..repeat(reverse: true);
+    );
+    if (!PreviewPerformance.reduceMotion) {
+      _c.repeat(reverse: true);
+    }
   }
 
   @override
@@ -164,6 +170,7 @@ class _PortfolioFloatLoopState extends State<PortfolioFloatLoop>
 
   @override
   Widget build(BuildContext context) {
+    if (PreviewPerformance.reduceMotion) return widget.child;
     return AnimatedBuilder(
       animation: _c,
       builder: (_, child) => Transform.translate(
@@ -245,42 +252,33 @@ Widget buildAnimatedPortfolio({
   final showTestimonials =
       SiteSectionConfig.enabled(sections, SiteSectionConfig.testimonials);
   var idx = 0;
+  Widget wrapSection(Widget child, int index) {
+    if (PreviewPerformance.reduceMotion) return child;
+    return PortfolioMotionLayer(motion: motion, index: index, compact: compact, child: child);
+  }
+
+  final trailing = ProfileSiteSections(
+    document: template,
+    compact: compact,
+    onlyKeys: portfolioProfileTrailingKeys,
+  );
+
   return Container(
     color: Colors.transparent,
-    child: ListView(
-      padding: EdgeInsets.zero,
+    child: CustomScrollView(
+      scrollCacheExtent: PreviewPerformance.scrollCache,
       physics: const ClampingScrollPhysics(),
-      children: [
+      slivers: [
         for (final block in blocks)
           switch (block.contentType) {
-            ContentType.banners => PortfolioMotionLayer(
-                motion: motion,
-                index: idx++,
-                compact: compact,
-                child: profile(compact),
-              ),
+            ContentType.banners => SliverToBoxAdapter(child: wrapSection(profile(compact), idx++)),
             ContentType.categories => showTestimonials
-                ? PortfolioMotionLayer(
-                    motion: motion,
-                    index: idx++,
-                    compact: compact,
-                    child: testimonials(compact),
-                  )
-                : const SizedBox.shrink(),
-            ContentType.products => PortfolioMotionLayer(
-                motion: motion,
-                index: idx++,
-                compact: compact,
-                child: projects(compact),
-              ),
-            _ => const SizedBox.shrink(),
+                ? SliverToBoxAdapter(child: wrapSection(testimonials(compact), idx++))
+                : const SliverToBoxAdapter(child: SizedBox.shrink()),
+            ContentType.products => SliverToBoxAdapter(child: wrapSection(projects(compact), idx++)),
+            _ => const SliverToBoxAdapter(child: SizedBox.shrink()),
           },
-        PortfolioMotionLayer(
-          motion: motion,
-          index: idx,
-          compact: compact,
-          child: portfolioProfileTrailing(template, compact),
-        ),
+        ...trailing.toSlivers(),
       ],
     ),
   );

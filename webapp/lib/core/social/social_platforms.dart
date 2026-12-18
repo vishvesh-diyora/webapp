@@ -67,6 +67,7 @@ abstract final class SocialPlatforms {
   ];
 
   static SocialPlatformOption? byId(String? id) {
+    if (id == null || id.trim().isEmpty) return null;
     final key = normalizeId(id);
     for (final p in all) {
       if (p.id == key) return p;
@@ -74,7 +75,43 @@ abstract final class SocialPlatforms {
     return null;
   }
 
-  static String? assetFor(String? id) => byId(id)?.assetPath;
+  /// Best canonical id using stored fields and the link URL.
+  static String resolvePlatformId({
+    String? platformId,
+    String? platformLabel,
+    String? url,
+  }) {
+    for (final candidate in [platformId, platformLabel]) {
+      final option = byId(candidate);
+      if (option != null) return option.id;
+    }
+    final fromUrl = platformIdFromUrl(url);
+    if (fromUrl != null) return fromUrl;
+
+    final fallback = normalizeId(platformId ?? platformLabel);
+    if (byId(fallback) != null) return fallback;
+    return instagram.id;
+  }
+
+  static String? platformIdFromUrl(String? url) {
+    final trimmed = url?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return null;
+    final hostPath = '${uri.host}${uri.path}'.toLowerCase();
+    if (hostPath.contains('instagram')) return instagram.id;
+    if (hostPath.contains('tiktok')) return tiktok.id;
+    if (hostPath.contains('facebook') || hostPath.contains('fb.com')) return facebook.id;
+    if (hostPath.contains('whatsapp') || hostPath.contains('wa.me')) return whatsapp.id;
+    if (hostPath.contains('linkedin')) return linkedin.id;
+    if (hostPath.contains('youtube') || hostPath.contains('youtu.be')) return youtube.id;
+    if (hostPath.contains('twitter') || hostPath.contains('x.com')) return twitter.id;
+    if (hostPath.contains('telegram') || hostPath.contains('t.me')) return telegram.id;
+    return null;
+  }
+
+  static String? assetFor(String? id, {String? url}) =>
+      byId(resolvePlatformId(platformId: id, url: url))?.assetPath;
 
   static String labelFor(String? id) => byId(id)?.label ?? 'Link';
 
@@ -82,15 +119,15 @@ abstract final class SocialPlatforms {
   static String normalizeId(String? raw) {
     final text = (raw ?? '').trim().toLowerCase();
     if (text.contains('insta')) return instagram.id;
-    if (text.contains('tik')) return tiktok.id;
-    if (text.contains('face') || text == 'fb') return facebook.id;
-    if (text.contains('whats') || text == 'wa') return whatsapp.id;
+    if (text.contains('tiktok') || text == 'tik') return tiktok.id;
+    if (text.contains('facebook') || text == 'fb') return facebook.id;
+    if (text.contains('whatsapp') || text == 'wa') return whatsapp.id;
     if (text.contains('linkedin')) return linkedin.id;
-    if (text.contains('you') || text == 'yt') return youtube.id;
-    if (text.contains('twit') || text == 'x') return twitter.id;
-    if (text.contains('tele') || text == 'tg') return telegram.id;
+    if (text.contains('youtube') || text == 'yt') return youtube.id;
+    if (text.contains('twitter') || text == 'x') return twitter.id;
+    if (text.contains('telegram') || text == 'tg') return telegram.id;
     for (final p in all) {
-      if (text == p.id) return p.id;
+      if (text == p.id || text == p.label.toLowerCase()) return p.id;
     }
     return text.isEmpty ? instagram.id : text;
   }

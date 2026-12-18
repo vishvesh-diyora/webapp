@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
 import 'package:webapp/features/templates/preview/shared/cart_preview_shell.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_item_pricing.dart';
@@ -43,7 +44,12 @@ class CatalogProductGrid extends StatelessWidget {
     return Size(width, height);
   }
 
-  int _columns(double width) {
+  int _columns(double width) => _layoutColumns(width, compact);
+
+  double _cellAspectRatio(double gridWidth, int columns) =>
+      _layoutCellAspectRatio(gridWidth, columns, compact, theme);
+
+  static int _layoutColumns(double width, bool compact) {
     const minColumns = 2;
     const maxColumns = 6;
     final gap = compact ? 8.0 : 12.0;
@@ -52,7 +58,12 @@ class CatalogProductGrid extends StatelessWidget {
     return columns.clamp(minColumns, maxColumns);
   }
 
-  double _cellAspectRatio(double gridWidth, int columns) {
+  static double _layoutCellAspectRatio(
+    double gridWidth,
+    int columns,
+    bool compact,
+    LayoutTheme theme,
+  ) {
     final gap = compact ? 8.0 : 12.0;
     final cellWidth = (gridWidth - gap * (columns - 1)) / columns;
     final pad = compact ? 8.0 : 10.0;
@@ -67,7 +78,9 @@ class CatalogProductGrid extends StatelessWidget {
     return cellWidth / cellHeight;
   }
 
-  BoxDecoration _cardDecoration() {
+  BoxDecoration _cardDecoration() => _layoutCardDecoration(theme);
+
+  static BoxDecoration _layoutCardDecoration(LayoutTheme theme) {
     final base = theme.cardDecoration();
     return BoxDecoration(
       color: base.color,
@@ -77,11 +90,73 @@ class CatalogProductGrid extends StatelessWidget {
     );
   }
 
+  /// Lazy grid for [CustomScrollView] — only builds visible product cells.
+  static Widget buildSliver({
+    required List<Map<String, dynamic>> items,
+    required LayoutTheme theme,
+    required bool compact,
+    required bool showAddToCart,
+    required EdgeInsetsGeometry padding,
+    CartScope? cart,
+    ValueChanged<Map<String, dynamic>>? onProductTap,
+  }) {
+    if (items.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+
+    if (CatalogListingSkins.isCustom(theme.variant) && !PreviewPerformance.efficientCatalogProductGrid) {
+      return SliverPadding(
+        padding: padding,
+        sliver: SliverToBoxAdapter(
+          child: CatalogListingSkins.products(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ),
+        ),
+      );
+    }
+
+    final cardDecoration = _layoutCardDecoration(theme);
+  return SliverPadding(
+      padding: padding,
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final columns = _layoutColumns(constraints.crossAxisExtent, compact);
+          final aspect = _layoutCellAspectRatio(constraints.crossAxisExtent, columns, compact, theme);
+          return SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: compact ? 8 : 12,
+              mainAxisSpacing: compact ? 8 : 12,
+              childAspectRatio: aspect,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _CatalogProductCell(
+                item: items[index],
+                theme: theme,
+                compact: compact,
+                showAddToCart: showAddToCart,
+                cart: cart,
+                cardDecoration: cardDecoration,
+                onTap: onProductTap == null ? null : () => onProductTap(items[index]),
+              ),
+              childCount: items.length,
+              addRepaintBoundaries: true,
+              addAutomaticKeepAlives: false,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
 
-    if (CatalogListingSkins.isCustom(theme.variant)) {
+    if (CatalogListingSkins.isCustom(theme.variant) && !PreviewPerformance.efficientCatalogProductGrid) {
       return CatalogListingSkins.products(
         items: items,
         theme: theme,
@@ -99,6 +174,8 @@ class CatalogProductGrid extends StatelessWidget {
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          addRepaintBoundaries: true,
+          addAutomaticKeepAlives: false,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             crossAxisSpacing: compact ? 8 : 12,

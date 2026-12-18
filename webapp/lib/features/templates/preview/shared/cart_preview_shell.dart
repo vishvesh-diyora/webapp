@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webapp/core/domain/category_type.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_cart_view.dart';
+import 'package:webapp/features/templates/preview/shared/catalog_nav_routes.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_item_pricing.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_product_utils.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
@@ -58,7 +59,6 @@ class CartPreviewShell extends StatefulWidget {
 class _CartPreviewShellState extends State<CartPreviewShell> {
   final Map<String, _CartLine> _cart = {};
   GlobalKey<NavigatorState>? _catalogNavigatorKey;
-  final GlobalKey<ScaffoldMessengerState> _templateMessengerKey = GlobalKey<ScaffoldMessengerState>();
   bool _cartPageOpen = false;
 
   void _addItem(Map<String, dynamic> item) {
@@ -71,23 +71,6 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
       } else {
         _cart[name] = line.copyWith(qty: line.qty + 1);
       }
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final count = _cart.values.fold<int>(0, (sum, line) => sum + line.qty);
-      final barHeight = widget.compact ? 64.0 : 72.0;
-      final bottomInset = count > 0 && !_cartPageOpen ? barHeight + 8 : 16.0;
-      final messenger = _templateMessengerKey.currentState;
-      messenger
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('Added $name to cart'),
-            behavior: SnackBarBehavior.floating,
-            margin: EdgeInsets.fromLTRB(12, 0, 12, bottomInset),
-            duration: const Duration(seconds: 2),
-          ),
-        );
     });
   }
 
@@ -151,8 +134,11 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
     setState(() => _cartPageOpen = true);
     try {
     await navigator.push<void>(
-      MaterialPageRoute<void>(
-        builder: (navContext) {
+      catalogOpaquePageRoute(
+        settings: const RouteSettings(name: '/cart'),
+        theme: theme,
+        child: Builder(
+          builder: (navContext) {
           return StatefulBuilder(
             builder: (context, setModalState) {
               void refresh() => setModalState(() {});
@@ -191,7 +177,8 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
               );
             },
           );
-        },
+          },
+        ),
       ),
     );
     } finally {
@@ -212,9 +199,7 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
 
     final currencySymbol = catalogCurrencyFromPrimary(primary);
 
-    return ScaffoldMessenger(
-      key: _templateMessengerKey,
-      child: CatalogCurrencyScope(
+    return CatalogCurrencyScope(
       symbol: currencySymbol,
       child: CatalogNavigatorRegistrar(
         register: (key) => setState(() => _catalogNavigatorKey = key),
@@ -288,7 +273,6 @@ class _CartPreviewShellState extends State<CartPreviewShell> {
         ],
       ),
         ),
-      ),
       ),
     );
   }

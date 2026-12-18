@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/dashboard/models/portfolio_content.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_helpers.dart';
 import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
@@ -469,18 +470,20 @@ class JsonPortfolioVariantDesign extends StatelessWidget {
 
   Widget _galleryGrid(bool c) {
     final gallery = (document.blockByContentType(3)?.contentData['gallery'] as List?)?.whereType<Map>().toList() ?? const [];
+    final capped = gallery.take(PreviewPerformance.maxHostedGalleryItems).toList();
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
+      addRepaintBoundaries: true,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: mobileProfileLayout ? 2 : 3,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
         childAspectRatio: 1,
       ),
-      itemCount: gallery.length,
+      itemCount: capped.length,
       itemBuilder: (context, index) {
-        final item = gallery[index];
+        final item = capped[index];
         return SiteImage(path: item['image'] as String?, width: double.infinity, height: 80, borderRadius: theme.radius * 0.5);
       },
     );

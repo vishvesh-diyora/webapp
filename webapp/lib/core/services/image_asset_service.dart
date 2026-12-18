@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -76,6 +77,11 @@ abstract final class ImageAssetService {
     return (width: w, height: h);
   }
 
+  static int? _cacheDimension(double logical, double dpr) {
+    if (!logical.isFinite || logical <= 0) return null;
+    return (logical * dpr).round().clamp(1, 1600);
+  }
+
   static double _placeholderIconSize(double width, double height) {
     final shortest = math.min(
       width.isFinite && width > 0 ? width : 120,
@@ -122,9 +128,27 @@ abstract final class ImageAssetService {
         },
       );
     } else if (path.startsWith('http')) {
-      child = Image.network(path, width: width, height: height, fit: fit);
+      final dpr = WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
+      child = Image.network(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        filterQuality: PreviewPerformance.exportHosted ? FilterQuality.low : FilterQuality.medium,
+        cacheWidth: _cacheDimension(width, dpr),
+        cacheHeight: _cacheDimension(height, dpr),
+      );
     } else {
-      child = Image.file(File(path), width: width, height: height, fit: fit);
+      final dpr = WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
+      child = Image.file(
+        File(path),
+        width: width,
+        height: height,
+        fit: fit,
+        filterQuality: PreviewPerformance.exportHosted ? FilterQuality.low : FilterQuality.medium,
+        cacheWidth: _cacheDimension(width, dpr),
+        cacheHeight: _cacheDimension(height, dpr),
+      );
     }
 
     if (borderRadius != null) {

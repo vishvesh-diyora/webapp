@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
 
 class LayoutTheme {
   const LayoutTheme({
@@ -90,6 +91,13 @@ class LayoutTheme {
 
   BoxDecoration cardDecoration() {
     final shape = BorderRadius.circular(radius);
+    if (PreviewPerformance.lightweightCards) {
+      return BoxDecoration(
+        color: surface,
+        borderRadius: shape,
+        border: Border.all(color: text.withValues(alpha: 0.1)),
+      );
+    }
     // Extra finishes for templates 2–6. Elevated, bordered, shadow, and flat
     // stay on the original decoration so template 1 does not shift.
     switch (cardStyle) {

@@ -42,9 +42,11 @@ class PortfolioSocialBar extends StatelessWidget {
       children: [
         for (final link in links)
           SocialPlatformLinkButton(
-            platformId: link.platformId.isNotEmpty
-                ? link.platformId
-                : SocialPlatforms.normalizeId(link.platform),
+            platformId: SocialPlatforms.resolvePlatformId(
+              platformId: link.platformId.isNotEmpty ? link.platformId : null,
+              platformLabel: link.platform,
+              url: link.url,
+            ),
             url: link.url,
             size: size,
           ),

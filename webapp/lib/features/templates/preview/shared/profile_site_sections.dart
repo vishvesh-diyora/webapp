@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webapp/core/domain/category_type.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_helpers.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
+import 'package:webapp/core/runtime/preview_performance.dart';
+import 'package:webapp/core/social/social_links_icon_row.dart';
 import 'package:webapp/features/templates/preview/shared/catalog_store_footer.dart';
 import 'package:webapp/features/templates/preview/shared/profile_section_chrome.dart';
 import 'package:webapp/features/templates/preview/shared/site_image.dart';
@@ -47,14 +49,16 @@ class ProfileSiteSections extends StatelessWidget {
   Map<String, dynamic> get _sections =>
       SiteSectionConfig.mergeWithDefaults(_primary, document.type);
 
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> buildSectionChildren() {
     final chrome = _chrome();
     final layout = _theme(chrome);
     final children = <Widget>[];
 
     void addSection(String title, Widget body) {
-      children.add(_sectionShell(chrome, title, body));
+      final section = _sectionShell(chrome, title, body);
+      children.add(
+        PreviewPerformance.exportHosted ? RepaintBoundary(child: section) : section,
+      );
     }
 
     if (_allows(SiteSectionConfig.about) &&
@@ -136,15 +140,33 @@ class ProfileSiteSections extends StatelessWidget {
       final footer = _primary['footer'];
       if (footer is Map && (footer['body'] as String? ?? '').trim().isNotEmpty) {
         children.add(_customFooter(chrome, Map<String, dynamic>.from(footer)));
+        children.add(
+          Padding(
+            padding: chrome.sectionPadding,
+            child: SocialLinksIconRow.fromPrimary(_primary, compact: compact),
+          ),
+        );
       } else {
         children.add(CatalogStoreFooter(primary: _primary, theme: layout, compact: compact));
       }
     }
 
+    return children;
+  }
+
+  /// One [SliverToBoxAdapter] per section — use inside [CustomScrollView] for smooth hosting.
+  List<Widget> toSlivers() {
+    final children = buildSectionChildren();
+    return [for (final child in children) SliverToBoxAdapter(child: child)];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final children = buildSectionChildren();
     if (children.isEmpty) return const SizedBox.shrink();
 
     return ColoredBox(
-      color: chrome.scaffoldBackground,
+      color: _chrome().scaffoldBackground,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
