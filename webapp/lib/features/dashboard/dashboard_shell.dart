@@ -9,6 +9,7 @@ import 'package:webapp/features/website/domain/repositories/website_repository.d
 import 'package:webapp/features/website/presentation/bloc/my_websites_bloc.dart';
 import 'package:webapp/features/website/presentation/screens/my_websites_screen.dart';
 import 'package:webapp/features/dashboard/tabs/profile_settings_tab.dart';
+import 'package:webapp/features/dashboard/widgets/dashboard_ambient_background.dart';
 import 'package:webapp/features/dashboard/widgets/dashboard_bottom_nav.dart';
 
 class DashboardShell extends StatefulWidget {
@@ -50,23 +51,26 @@ class _DashboardShellState extends State<DashboardShell> {
             : constraints.maxWidth;
 
         return Scaffold(
+          backgroundColor: const Color(0xFFF8FAFF),
           body: Align(
             alignment: Alignment.topCenter,
             child: SizedBox(
               width: maxWidth,
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (index) {
-                  if (index != _currentIndex) {
-                    setState(() => _currentIndex = index);
-                  }
-                },
-                children: const [
-                  HomeConfiguratorTab(),
-                  MyWebsitesScreen(),
-                  ProfileSettingsTab(),
-                ],
+              child: DashboardAmbientBackground(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  onPageChanged: (index) {
+                    if (index != _currentIndex) {
+                      setState(() => _currentIndex = index);
+                    }
+                  },
+                  children: const [
+                    HomeConfiguratorTab(),
+                    MyWebsitesScreen(),
+                    ProfileSettingsTab(),
+                  ],
+                ),
               ),
             ),
           ),

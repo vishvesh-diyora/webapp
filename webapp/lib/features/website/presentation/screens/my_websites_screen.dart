@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:webapp/core/constants/app_constants.dart';
 import 'package:webapp/core/domain/category_type.dart';
+import 'package:webapp/features/dashboard/widgets/dashboard_page_header.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 import 'package:webapp/features/website/presentation/bloc/my_websites_bloc.dart';
 import 'package:webapp/features/dashboard/screens/category_detail_screen.dart';
@@ -13,20 +15,21 @@ class MyWebsitesScreen extends StatelessWidget {
     return BlocBuilder<MyWebsitesBloc, MyWebsitesState>(
       builder: (context, state) {
         return RefreshIndicator(
+          color: Theme.of(context).colorScheme.primary,
           onRefresh: () async {
             context.read<MyWebsitesBloc>().add(const MyWebsitesRequested());
           },
-          child: _buildBody(state),
+          child: _buildBody(context, state),
         );
       },
     );
   }
 
-  Widget _buildBody(MyWebsitesState state) {
+  Widget _buildBody(BuildContext context, MyWebsitesState state) {
     if (state is MyWebsitesLoading) {
       return ListView(
         children: const [
-          SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
+          SizedBox(height: 220, child: Center(child: CircularProgressIndicator())),
         ],
       );
     }
@@ -44,11 +47,38 @@ class MyWebsitesScreen extends StatelessWidget {
       if (state.websites.isEmpty) {
         return const _EmptyWebsitesPlaceholder();
       }
-      return ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: state.websites.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, index) => _WebsiteTile(site: state.websites[index]),
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppConstants.dashboardHorizontalGutter,
+                20,
+                AppConstants.dashboardHorizontalGutter,
+                12,
+              ),
+              child: DashboardPageHeader(
+                title: 'My Sites',
+                subtitle:
+                    '${state.websites.length} saved ${state.websites.length == 1 ? 'project' : 'projects'} on this device.',
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              AppConstants.dashboardHorizontalGutter,
+              0,
+              AppConstants.dashboardHorizontalGutter,
+              24,
+            ),
+            sliver: SliverList.separated(
+              itemCount: state.websites.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) =>
+                  _WebsiteTile(site: state.websites[index]),
+            ),
+          ),
+        ],
       );
     }
     return const SizedBox.shrink();
@@ -163,39 +193,25 @@ class _WebsiteTile extends StatelessWidget {
 
   final WebsiteDocument site;
 
+  static List<Color> _gradientFor(int type) {
+    return switch (type) {
+      CategoryType.ecommerce => const [Color(0xFF10B981), Color(0xFF34D399)],
+      CategoryType.restaurantMenu => const [Color(0xFFF59E0B), Color(0xFFFBBF24)],
+      CategoryType.businessProfile => const [Color(0xFF0EA5E9), Color(0xFF38BDF8)],
+      CategoryType.portfolio => const [Color(0xFF6366F1), Color(0xFF818CF8)],
+      CategoryType.giftReveal => const [Color(0xFFEC4899), Color(0xFFF472B6)],
+      _ => const [Color(0xFF64748B), Color(0xFF94A3B8)],
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        title: Text(site.name),
-        subtitle: Text('${CategoryType.label(site.type)} · Template ${site.templateType}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.red),
-              onPressed: site.id == null
-                  ? null
-                  : () async {
-                      final confirmed = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Delete website?'),
-                          content: Text('Remove "${site.name}" permanently?'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-                          ],
-                        ),
-                      );
-                      if (confirmed == true && context.mounted) {
-                        context.read<MyWebsitesBloc>().add(MyWebsitesDeleted(site.id!));
-                      }
-                    },
-            ),
-            const Icon(Icons.chevron_right_rounded),
-          ],
-        ),
+    final gradient = _gradientFor(site.type);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
         onTap: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -206,6 +222,91 @@ class _WebsiteTile extends StatelessWidget {
             ),
           );
         },
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: Colors.white.withValues(alpha: 0.94),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: gradient.first.withValues(alpha: 0.1),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: gradient),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.language_rounded, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        site.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${CategoryType.label(site.type)} · Layout ${site.templateType}',
+                        style: const TextStyle(
+                          color: Color(0xFF64748B),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444)),
+                  onPressed: site.id == null
+                      ? null
+                      : () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Delete website?'),
+                              content: Text('Remove "${site.name}" permanently?'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed == true && context.mounted) {
+                            context.read<MyWebsitesBloc>().add(MyWebsitesDeleted(site.id!));
+                          }
+                        },
+                ),
+                const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

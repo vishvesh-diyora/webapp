@@ -4,9 +4,24 @@ import 'package:webapp/core/domain/category_type.dart';
 import 'package:webapp/features/dashboard/data/category_templates_data.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 import 'package:webapp/features/dashboard/screens/category_detail_screen.dart';
+import 'package:webapp/features/dashboard/widgets/dashboard_page_header.dart';
 
-class HomeConfiguratorTab extends StatelessWidget {
+class HomeConfiguratorTab extends StatefulWidget {
   const HomeConfiguratorTab({super.key});
+
+  @override
+  State<HomeConfiguratorTab> createState() => _HomeConfiguratorTabState();
+}
+
+class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
+  late final PageController _bannerPageController =
+      PageController(viewportFraction: 0.88);
+
+  @override
+  void dispose() {
+    _bannerPageController.dispose();
+    super.dispose();
+  }
 
   static const double _wideBannerBreakpoint = 600;
 
@@ -18,8 +33,8 @@ class HomeConfiguratorTab extends StatelessWidget {
       icon: Icons.rocket_launch_rounded,
     ),
     _BannerData(
-      title: '5 Templates',
-      subtitle: 'One polished starter layout for every category',
+      title: '22+ Layouts',
+      subtitle: 'Multiple polished starters in every category',
       gradient: [Color(0xFF0284C7), Color(0xFF2563EB), Color(0xFF6366F1)],
       icon: Icons.auto_awesome_mosaic_rounded,
     ),
@@ -80,14 +95,11 @@ class HomeConfiguratorTab extends StatelessWidget {
                 AppConstants.dashboardHorizontalGutter,
                 20,
                 AppConstants.dashboardHorizontalGutter,
-                8,
+                4,
               ),
-              child: Text(
-                'Create Website',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
-                    ),
+              child: const DashboardPageHeader(
+                title: 'Create Website',
+                subtitle: 'Pick a category, preview templates, and save to your library.',
               ),
             ),
           ),
@@ -107,7 +119,7 @@ class HomeConfiguratorTab extends StatelessWidget {
                   return SizedBox(
                     height: _mobileBannerHeight(screenWidth),
                     child: PageView.builder(
-                      controller: PageController(viewportFraction: 0.88),
+                      controller: _bannerPageController,
                       itemCount: _banners.length,
                       itemBuilder: (context, index) {
                         return Padding(
@@ -132,7 +144,8 @@ class HomeConfiguratorTab extends StatelessWidget {
               child: Text(
                 'Choose a category',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
                       color: const Color(0xFF0F172A),
                     ),
               ),
@@ -485,9 +498,7 @@ class _CategoryListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
       child: InkWell(
         onTap: () {
           Navigator.of(context).push(
@@ -499,50 +510,100 @@ class _CategoryListTile extends StatelessWidget {
             ),
           );
         },
+        borderRadius: BorderRadius.circular(18),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
+            color: Colors.white.withValues(alpha: 0.92),
             border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: data.gradient.first.withValues(alpha: 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: data.gradient),
-                    borderRadius: BorderRadius.circular(14),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: data.gradient,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: data.gradient.last.withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  child: Icon(data.icon, color: Colors.white),
+                  child: Icon(data.icon, color: Colors.white, size: 26),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(data.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                      Text(
+                        data.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          letterSpacing: -0.2,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         CategoryType.description(data.type),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, height: 1.3),
+                        style: const TextStyle(
+                          color: Color(0xFF64748B),
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  data.price,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                    color: Color(0xFF10B981),
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        data.price,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          color: Color(0xFF059669),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Icon(Icons.arrow_forward_rounded, color: Color(0xFF94A3B8), size: 20),
+                  ],
                 ),
-                const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 22),
               ],
             ),
           ),

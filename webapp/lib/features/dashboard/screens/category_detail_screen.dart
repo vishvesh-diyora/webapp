@@ -38,7 +38,6 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   static const double _desktopBreakpoint = 1024;
 
   _PreviewMode? _selectedMode;
-  bool _isDetailPanelExpanded = true;
   bool _isSaving = false;
   late WebsiteDocument _selectedDocument;
   late List<TemplateDefinition> _templateDefinitions;
@@ -131,9 +130,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
 
   Widget _buildPreview(_PreviewMode mode, BoxConstraints constraints) {
     final content = CategoryTemplatePreviewContent(
-      key: ValueKey(
-        '${_selectedDocument.type}_${_selectedDocument.templateType}_$mode',
-      ),
+      key: ValueKey(_selectedDocument.templateType),
       document: _selectedDocument,
       compact: mode == _PreviewMode.mobile,
       mobileProfileLayout: mode == _PreviewMode.mobile,
@@ -184,8 +181,21 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     final selectedMode = _selectedMode ?? _defaultMode(context);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F6FB),
+      extendBodyBehindAppBar: false,
       appBar: AppBar(
-        title: Text(CategoryType.homeTitle(widget.categoryType)),
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+        backgroundColor: const Color(0xFFF8FAFF).withValues(alpha: 0.92),
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          CategoryType.homeTitle(widget.categoryType),
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+            color: Color(0xFF0F172A),
+          ),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -206,59 +216,93 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
               selectedMode: selectedMode,
               onModeChanged: (mode) => setState(() => _selectedMode = mode),
               onFullscreenTap: () => _openFullscreenPreview(context, selectedMode),
-              previewBuilder: (previewConstraints) => _ExclusivePreviewPane(
-                key: ValueKey(
-                  '${selectedMode.name}_$_selectedTemplateType',
-                ),
-                builder: (_) => _buildPreview(selectedMode, previewConstraints),
+              previewBuilder: (previewConstraints) => _buildPreview(
+                selectedMode,
+                previewConstraints,
               ),
             );
 
-            final detailPanel = _CategoryDetailPanel(
-              templateDefinitions: _templateDefinitions,
-              selectedTemplateType: _selectedTemplateType,
-              onTemplateSelected: _selectTemplate,
-              isBottomSheet: isPortraitLayout,
-              isExpanded: _isDetailPanelExpanded,
-              onToggle: isPortraitLayout
-                  ? () => setState(
-                        () => _isDetailPanelExpanded = !_isDetailPanelExpanded,
-                      )
-                  : null,
-            );
-
             if (isPortraitLayout) {
-              final expandedSheetHeight = constraints.maxHeight * 0.4;
-
-              return Column(
-                children: [
-                  Expanded(child: previewSection),
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(16),
-                    ),
-                    child: AnimatedContainer(
-                      duration: _bottomSheetAnimationDuration,
-                      curve: Curves.easeInOutCubic,
-                      height: _isDetailPanelExpanded
-                          ? expandedSheetHeight
-                          : _bottomSheetCollapsedHeight,
-                      child: detailPanel,
-                    ),
-                  ),
-                ],
+              return _PortraitSelectorLayout(
+                maxHeight: constraints.maxHeight,
+                preview: previewSection,
+                templateDefinitions: _templateDefinitions,
+                selectedTemplateType: _selectedTemplateType,
+                onTemplateSelected: _selectTemplate,
               );
             }
 
             return Row(
               children: [
                 Expanded(flex: 6, child: previewSection),
-                Expanded(flex: 4, child: detailPanel),
+                Expanded(
+                  flex: 4,
+                  child: _CategoryDetailPanel(
+                    templateDefinitions: _templateDefinitions,
+                    selectedTemplateType: _selectedTemplateType,
+                    onTemplateSelected: _selectTemplate,
+                    isBottomSheet: false,
+                  ),
+                ),
               ],
             );
           },
         ),
       ),
+    );
+  }
+}
+
+class _PortraitSelectorLayout extends StatefulWidget {
+  const _PortraitSelectorLayout({
+    required this.maxHeight,
+    required this.preview,
+    required this.templateDefinitions,
+    required this.selectedTemplateType,
+    required this.onTemplateSelected,
+  });
+
+  final double maxHeight;
+  final Widget preview;
+  final List<TemplateDefinition> templateDefinitions;
+  final int selectedTemplateType;
+  final ValueChanged<TemplateDefinition> onTemplateSelected;
+
+  @override
+  State<_PortraitSelectorLayout> createState() => _PortraitSelectorLayoutState();
+}
+
+class _PortraitSelectorLayoutState extends State<_PortraitSelectorLayout> {
+  bool _isDetailPanelExpanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final expandedSheetHeight = widget.maxHeight * 0.38;
+
+    return Column(
+      children: [
+        Expanded(child: widget.preview),
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          child: AnimatedContainer(
+            duration: _bottomSheetAnimationDuration,
+            curve: Curves.easeOutCubic,
+            height: _isDetailPanelExpanded
+                ? expandedSheetHeight
+                : _bottomSheetCollapsedHeight,
+            child: _CategoryDetailPanel(
+              templateDefinitions: widget.templateDefinitions,
+              selectedTemplateType: widget.selectedTemplateType,
+              onTemplateSelected: widget.onTemplateSelected,
+              isBottomSheet: true,
+              isExpanded: _isDetailPanelExpanded,
+              onToggle: () => setState(
+                () => _isDetailPanelExpanded = !_isDetailPanelExpanded,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -282,11 +326,32 @@ class _DevicePreviewSection extends StatelessWidget {
       children: [
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return previewBuilder(constraints);
-              },
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFE8EDFF), Color(0xFFF1F5F9), Color(0xFFE0F2FE)],
+                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.65)),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF6366F1).withValues(alpha: 0.08),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return previewBuilder(constraints);
+                  },
+                ),
+              ),
             ),
           ),
         ),
@@ -311,7 +376,7 @@ class _CategoryDetailPanel extends StatelessWidget {
     required this.selectedTemplateType,
     required this.onTemplateSelected,
     required this.isBottomSheet,
-    required this.isExpanded,
+    this.isExpanded = true,
     this.onToggle,
   });
 
@@ -326,7 +391,7 @@ class _CategoryDetailPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFFFCFDFF).withValues(alpha: 0.98),
         border: Border(
           top: isBottomSheet
               ? const BorderSide(color: Color(0xFFE2E8F0))
@@ -336,13 +401,13 @@ class _CategoryDetailPanel extends StatelessWidget {
               : const BorderSide(color: Color(0xFFE2E8F0)),
         ),
         borderRadius: isBottomSheet
-            ? const BorderRadius.vertical(top: Radius.circular(16))
+            ? const BorderRadius.vertical(top: Radius.circular(20))
             : BorderRadius.zero,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: isBottomSheet ? const Offset(0, -4) : const Offset(-4, 0),
+            color: const Color(0xFF6366F1).withValues(alpha: 0.06),
+            blurRadius: 20,
+            offset: isBottomSheet ? const Offset(0, -6) : const Offset(-6, 0),
           ),
         ],
       ),
@@ -579,34 +644,38 @@ class _PreviewModeChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+        child: AnimatedScale(
+          scale: selected ? 1.0 : 0.96,
+          duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
-          height: double.infinity,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: selected
-                ? const LinearGradient(
-                    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFF6366F1).withValues(alpha: 0.35),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Icon(
-            icon,
-            size: 21,
-            color: selected ? Colors.white : const Color(0xFF64748B),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: selected
+                  ? const LinearGradient(
+                      colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                  : null,
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF6366F1).withValues(alpha: 0.28),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: SizedBox(
+              height: double.infinity,
+              child: Icon(
+                icon,
+                size: 21,
+                color: selected ? Colors.white : const Color(0xFF64748B),
+              ),
+            ),
           ),
         ),
       ),
@@ -656,61 +725,6 @@ class _FullscreenPreviewButton extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Mounts a single heavy preview; disposes the previous tree before building the next.
-class _ExclusivePreviewPane extends StatefulWidget {
-  const _ExclusivePreviewPane({
-    super.key,
-    required this.builder,
-  });
-
-  final WidgetBuilder builder;
-
-  @override
-  State<_ExclusivePreviewPane> createState() => _ExclusivePreviewPaneState();
-}
-
-class _ExclusivePreviewPaneState extends State<_ExclusivePreviewPane> {
-  Widget? _preview;
-  int _loadGeneration = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _schedulePreviewBuild();
-  }
-
-  @override
-  void didUpdateWidget(covariant _ExclusivePreviewPane oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.key != oldWidget.key) {
-      _preview = null;
-      _schedulePreviewBuild();
-    }
-  }
-
-  void _schedulePreviewBuild() {
-    final generation = ++_loadGeneration;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || generation != _loadGeneration) return;
-      setState(() => _preview = widget.builder(context));
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_preview == null) {
-      return const Center(
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
-    }
-    return _preview!;
   }
 }
 

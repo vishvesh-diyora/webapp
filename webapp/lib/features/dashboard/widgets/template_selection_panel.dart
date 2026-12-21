@@ -21,14 +21,29 @@ class TemplateSelectionPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Text(
-            'Choose Template (${templates.length})',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: isMobileLayout ? 14 : 15,
-              color: const Color(0xFF0F172A),
-            ),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Templates',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: isMobileLayout ? 15 : 16,
+                  color: const Color(0xFF0F172A),
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${templates.length} polished layouts · tap to preview above',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF64748B),
+                  height: 1.3,
+                ),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -64,17 +79,19 @@ class _MobileTemplateStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.separated(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       itemCount: templates.length,
       separatorBuilder: (context, index) => const SizedBox(width: 10),
       itemBuilder: (context, index) {
         final template = templates[index];
-        return SizedBox(
-          width: 140,
-          child: _TemplateCard(
-            template: template,
-            isSelected: template.templateType == selectedTemplateType,
-            onTap: () => onSelected(template),
+        return RepaintBoundary(
+          child: SizedBox(
+            width: 152,
+            child: _TemplateCard(
+              template: template,
+              isSelected: template.templateType == selectedTemplateType,
+              onTap: () => onSelected(template),
+            ),
           ),
         );
       },
@@ -96,12 +113,14 @@ class _WebTemplateGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      addAutomaticKeepAlives: false,
+      addRepaintBoundaries: true,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 2.8,
+        childAspectRatio: 2.65,
       ),
       itemCount: templates.length,
       itemBuilder: (context, index) {
@@ -135,35 +154,85 @@ class _TemplateCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: isSelected ? style.primary.withValues(alpha: 0.06) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            gradient: isSelected
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      style.primary.withValues(alpha: 0.12),
+                      style.primary.withValues(alpha: 0.04),
+                    ],
+                  )
+                : null,
+            color: isSelected ? null : Colors.white,
             border: Border.all(
               color: isSelected ? style.primary : const Color(0xFFE2E8F0),
-              width: isSelected ? 2 : 1,
+              width: isSelected ? 1.5 : 1,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: style.primary.withValues(alpha: 0.15),
+                      color: style.primary.withValues(alpha: 0.18),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
-                  ]
-                : null,
+                  ],
           ),
-          child: Text(
-            template.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-              fontSize: 13,
-              color: isSelected ? style.primary : const Color(0xFF0F172A),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: LinearGradient(
+                      colors: [
+                        style.primary,
+                        style.secondary,
+                      ],
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${template.templateType}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    template.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                      fontSize: 13,
+                      color: isSelected ? style.primary : const Color(0xFF0F172A),
+                      height: 1.25,
+                    ),
+                  ),
+                ),
+                if (isSelected)
+                  Icon(Icons.check_circle_rounded, size: 18, color: style.primary),
+              ],
             ),
           ),
         ),
