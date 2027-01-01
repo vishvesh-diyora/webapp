@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:webapp/features/website/domain/entities/hosted_site_link.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 
 abstract class MyWebsitesEvent extends Equatable {
@@ -20,6 +21,24 @@ class MyWebsitesDeleted extends MyWebsitesEvent {
   List<Object?> get props => [id];
 }
 
+class HostedSiteAdded extends MyWebsitesEvent {
+  const HostedSiteAdded({required this.url, this.displayName});
+
+  final String url;
+  final String? displayName;
+
+  @override
+  List<Object?> get props => [url, displayName];
+}
+
+class HostedSiteDeleted extends MyWebsitesEvent {
+  const HostedSiteDeleted(this.id);
+  final String id;
+
+  @override
+  List<Object?> get props => [id];
+}
+
 abstract class MyWebsitesState extends Equatable {
   const MyWebsitesState();
 
@@ -32,12 +51,16 @@ class MyWebsitesLoading extends MyWebsitesState {
 }
 
 class MyWebsitesReady extends MyWebsitesState {
-  const MyWebsitesReady(this.websites);
+  const MyWebsitesReady({
+    required this.websites,
+    required this.hostedSites,
+  });
 
   final List<WebsiteDocument> websites;
+  final List<HostedSiteLink> hostedSites;
 
   @override
-  List<Object?> get props => [websites];
+  List<Object?> get props => [websites, hostedSites];
 }
 
 class MyWebsitesFailure extends MyWebsitesState {

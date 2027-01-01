@@ -1,19 +1,26 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:webapp/features/website/domain/repositories/hosted_site_repository.dart';
 import 'package:webapp/features/website/domain/repositories/website_repository.dart';
 import 'package:webapp/features/website/presentation/bloc/my_websites_state.dart';
 
 export 'my_websites_state.dart';
 
 class MyWebsitesBloc extends Bloc<MyWebsitesEvent, MyWebsitesState> {
-  MyWebsitesBloc({required WebsiteRepository repository})
-      : _repository = repository,
+  MyWebsitesBloc({
+    required WebsiteRepository repository,
+    required HostedSiteRepository hostedSiteRepository,
+  })  : _repository = repository,
+        _hostedSiteRepository = hostedSiteRepository,
         super(const MyWebsitesLoading()) {
     on<MyWebsitesRequested>(_onRequested);
     on<MyWebsitesDeleted>(_onDeleted);
+    on<HostedSiteAdded>(_onHostedSiteAdded);
+    on<HostedSiteDeleted>(_onHostedSiteDeleted);
     add(const MyWebsitesRequested());
   }
 
   final WebsiteRepository _repository;
+  final HostedSiteRepository _hostedSiteRepository;
 
   Future<void> _onRequested(
     MyWebsitesRequested event,
@@ -22,7 +29,35 @@ class MyWebsitesBloc extends Bloc<MyWebsitesEvent, MyWebsitesState> {
     emit(const MyWebsitesLoading());
     try {
       final websites = await _repository.fetchWebsites();
-      emit(MyWebsitesReady(websites));
+      final hostedSites = await _hostedSiteRepository.fetchHostedSites();
+      emit(MyWebsitesReady(websites: websites, hostedSites: hostedSites));
+    } catch (error) {
+      emit(MyWebsitesFailure(error.toString()));
+    }
+  }
+
+  Future<void> _onHostedSiteAdded(
+    HostedSiteAdded event,
+    Emitter<MyWebsitesState> emit,
+  ) async {
+    try {
+      await _hostedSiteRepository.addHostedSite(
+        url: event.url,
+        displayName: event.displayName,
+      );
+      add(const MyWebsitesRequested());
+    } catch (error) {
+      emit(MyWebsitesFailure(error.toString()));
+    }
+  }
+
+  Future<void> _onHostedSiteDeleted(
+    HostedSiteDeleted event,
+    Emitter<MyWebsitesState> emit,
+  ) async {
+    try {
+      await _hostedSiteRepository.deleteHostedSite(event.id);
+      add(const MyWebsitesRequested());
     } catch (error) {
       emit(MyWebsitesFailure(error.toString()));
     }

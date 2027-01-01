@@ -96,7 +96,8 @@ abstract final class CatalogNextSkins {
         ),
       ),
       9 => _Horizontal(
-        height: compact ? 56 : 62,
+        // BBQ Pit / runway tabs: circle + label + rule need more than 56px on phone previews.
+        height: compact ? 76 : 84,
         itemCount: categories.length,
         separator: compact ? 10 : 12,
         itemBuilder: (index) => _RunwayTab(
@@ -443,6 +444,8 @@ class _RunwayTab extends StatelessWidget {
               SizedBox(height: compact ? 6 : 8),
               Text(
                 label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: theme
                     .body(compact, size: compact ? 11 : 12)
                     .copyWith(

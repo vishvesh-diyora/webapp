@@ -34,10 +34,7 @@ class CategoryDetailScreen extends StatefulWidget {
 }
 
 class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
-  static const double _tabletBreakpoint = 600;
-  static const double _desktopBreakpoint = 1024;
-
-  _PreviewMode? _selectedMode;
+  _PreviewMode _selectedMode = _PreviewMode.mobile;
   bool _isSaving = false;
   late WebsiteDocument _selectedDocument;
   late List<TemplateDefinition> _templateDefinitions;
@@ -103,13 +100,6 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     }
   }
 
-  _PreviewMode _defaultMode(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    if (width < _tabletBreakpoint) return _PreviewMode.mobile;
-    if (width < _desktopBreakpoint) return _PreviewMode.tablet;
-    return _PreviewMode.web;
-  }
-
   void _openFullscreenPreview(BuildContext context, _PreviewMode mode) {
     final (compact, mobileProfileLayout) = switch (mode) {
       _PreviewMode.mobile => (true, true),
@@ -171,14 +161,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _selectedMode ??= _defaultMode(context);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final selectedMode = _selectedMode ?? _defaultMode(context);
+    final selectedMode = _selectedMode;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FB),

@@ -8,10 +8,12 @@ class ExportAdminReelSlot extends StatelessWidget {
     super.key,
     required this.videoUrl,
     required this.onUrlChanged,
+    this.onUploadVideo,
   });
 
   final String? videoUrl;
   final ValueChanged<String?> onUrlChanged;
+  final Future<String?> Function()? onUploadVideo;
 
   static const _w = 96.0;
   static const _h = 152.0;
@@ -55,7 +57,9 @@ class ExportAdminReelSlot extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _has ? 'Tap preview to change or remove' : 'Optional short video for this item',
+                    _has
+                        ? 'Tap preview to change, upload, or remove'
+                        : 'Upload a short video or paste a link (optional)',
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 8),
@@ -102,15 +106,30 @@ class ExportAdminReelSlot extends StatelessWidget {
       );
 
   Future<void> _openEditor(BuildContext context) async {
-    final controller = TextEditingController(text: videoUrl ?? '');
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
+        var draft = videoUrl ?? '';
+        var uploading = false;
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
-            final draft = controller.text.trim();
+            final previewUrl = draft.trim();
+            Future<void> uploadFromDevice() async {
+              final upload = onUploadVideo;
+              if (upload == null || uploading) return;
+              setSheetState(() => uploading = true);
+              try {
+                final url = await upload();
+                if (url != null && url.trim().isNotEmpty) {
+                  setSheetState(() => draft = url.trim());
+                }
+              } finally {
+                if (ctx.mounted) setSheetState(() => uploading = false);
+              }
+            }
+
             return Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewPaddingOf(ctx).bottom),
               child: Column(
@@ -120,7 +139,7 @@ class ExportAdminReelSlot extends StatelessWidget {
                   Text('Reel video', style: Theme.of(ctx).textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
-                    'Paste a Google Drive link or direct MP4. Shoppers see this in the reel carousel.',
+                    'Upload an MP4 to your site media folder (recommended), or paste a direct video / Drive link.',
                     style: Theme.of(ctx).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 16),
@@ -133,9 +152,9 @@ class ExportAdminReelSlot extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: draft.isNotEmpty
+                      child: previewUrl.isNotEmpty
                           ? CatalogReelVideoPlayer(
-                              url: draft,
+                              url: previewUrl,
                               placeholder: _placeholder(Theme.of(ctx)),
                               error: _errorPlaceholder(Theme.of(ctx)),
                             )
@@ -143,16 +162,28 @@ class ExportAdminReelSlot extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  TextField(
-                    controller: controller,
-                    textDirection: TextDirection.ltr,
-                    decoration: exportAdminInputDecoration(ctx, 'Video link'),
-                    onChanged: (_) => setSheetState(() {}),
+                  if (onUploadVideo != null)
+                    FilledButton.tonalIcon(
+                      onPressed: uploading ? null : uploadFromDevice,
+                      icon: uploading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.upload_file_outlined, size: 20),
+                      label: Text(uploading ? 'Uploading…' : 'Upload video from device'),
+                    ),
+                  if (onUploadVideo != null) const SizedBox(height: 12),
+                  ExportAdminTextField(
+                    value: draft,
+                    decoration: exportAdminInputDecoration(ctx, 'Video link (optional if you uploaded)'),
+                    onChanged: (value) => setSheetState(() => draft = value),
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: () {
-                      final v = controller.text.trim();
+                      final v = draft.trim();
                       onUrlChanged(v.isEmpty ? null : v);
                       Navigator.pop(ctx);
                     },

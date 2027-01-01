@@ -9,9 +9,19 @@ class ExportGithubService {
 
   final ExportGithubConfig config;
 
-  Uri _api(String path) => Uri.parse(
-        'https://api.github.com/repos/${config.owner}/${config.repo}/contents/$path',
-      );
+  Uri _contentsApi(String path, {bool withBranchRef = false}) {
+    final encodedPath = path
+        .split('/')
+        .where((segment) => segment.isNotEmpty)
+        .map(Uri.encodeComponent)
+        .join('/');
+    final pathUrl =
+        '/repos/${Uri.encodeComponent(config.owner)}/${Uri.encodeComponent(config.repo)}/contents/$encodedPath';
+    if (withBranchRef && config.branch.isNotEmpty) {
+      return Uri.https('api.github.com', pathUrl, {'ref': config.branch});
+    }
+    return Uri.https('api.github.com', pathUrl);
+  }
 
   Map<String, String> get _headers => {
         'Authorization': 'Bearer ${config.token}',
@@ -34,12 +44,20 @@ class ExportGithubService {
     if (existingSha != null) body['sha'] = existingSha;
 
     final response = await http.put(
-      _api(path),
+      _contentsApi(path),
       headers: _headers,
       body: jsonEncode(body),
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw StateError('GitHub upload failed (${response.statusCode}): ${response.body}');
+      throw StateError(
+        _formatGithubFailure(
+          'upload',
+          response.statusCode,
+          response.body,
+          targetRepo: config.repoLabel,
+          targetPath: path,
+        ),
+      );
     }
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
     final content = decoded['content'] as Map<String, dynamic>?;
@@ -60,18 +78,65 @@ class ExportGithubService {
     if (existingSha != null) body['sha'] = existingSha;
 
     final response = await http.put(
-      _api(path),
+      _contentsApi(path),
       headers: _headers,
       body: jsonEncode(body),
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw StateError('GitHub site.json update failed (${response.statusCode}): ${response.body}');
+      throw StateError(
+        _formatGithubFailure(
+          'site.json update',
+          response.statusCode,
+          response.body,
+          targetRepo: config.repoLabel,
+          targetPath: path,
+        ),
+      );
     }
   }
 
+  static String _formatGithubFailure(
+    String action,
+    int status,
+    String body, {
+    String? targetRepo,
+    String? targetPath,
+  }) {
+    final lower = body.toLowerCase();
+    final where = targetRepo == null
+        ? ''
+        : ' Target: $targetRepo${targetPath == null ? '' : ', file: $targetPath'}.';
+    if (status == 403 && lower.contains('resource not accessible by personal access token')) {
+      return 'GitHub blocked the save (403). Having site.json in the repo is not enough — the token '
+          'must allow writing file contents via the API.$where '
+          'Fix: fine-grained token → this repository selected → Contents: Read and write '
+          '(or use a classic token with the repo scope). Update github_token in Remote Config '
+          'and Publish, then reload /admin.';
+    }
+    if (status == 404) {
+      return 'GitHub could not find the repo or file for $action (404). Check github_owner, '
+          'github_repo, github_branch, and github_site_json_path in Remote Config.';
+    }
+    if (status == 401) {
+      return 'GitHub rejected the token (401). Check github_token in Remote Config and publish again.';
+    }
+    return 'GitHub $action failed ($status):$where $body';
+  }
+
   Future<String?> _shaForPath(String path) async {
-    final response = await http.get(_api(path), headers: _headers);
+    final response = await http.get(_contentsApi(path, withBranchRef: true), headers: _headers);
     if (response.statusCode == 404) return null;
+    if (response.statusCode == 403) {
+      throw StateError(
+        _formatGithubFailure(
+          'read $path',
+          response.statusCode,
+          response.body,
+          targetRepo: config.repoLabel,
+          targetPath: path,
+        ),
+      );
+    }
     if (response.statusCode != 200) return null;
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
     return decoded['sha'] as String?;

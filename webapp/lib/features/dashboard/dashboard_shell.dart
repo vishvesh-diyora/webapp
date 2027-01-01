@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webapp/core/services/preferences_service.dart';
+import 'package:webapp/features/website/data/repositories/local_hosted_site_repository.dart';
 import 'package:webapp/features/website/data/repositories/local_website_repository.dart';
+import 'package:webapp/features/website/domain/repositories/hosted_site_repository.dart';
 import 'package:webapp/core/constants/app_constants.dart';
 import 'package:webapp/features/dashboard/tabs/home_configurator_tab.dart';
 import 'package:webapp/features/website/domain/repositories/website_repository.dart';
@@ -100,16 +102,22 @@ class AppProviders extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = LocalWebsiteRepository(PreferencesService.shared);
+    final prefs = PreferencesService.shared;
+    final repository = LocalWebsiteRepository(prefs);
+    final hostedSiteRepository = LocalHostedSiteRepository(prefs);
 
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<WebsiteRepository>.value(value: repository),
+        RepositoryProvider<HostedSiteRepository>.value(value: hostedSiteRepository),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (_) => MyWebsitesBloc(repository: repository),
+            create: (_) => MyWebsitesBloc(
+              repository: repository,
+              hostedSiteRepository: hostedSiteRepository,
+            ),
           ),
         ],
         child: child,

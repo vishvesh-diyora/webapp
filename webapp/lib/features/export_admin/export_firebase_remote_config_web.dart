@@ -79,8 +79,8 @@ Future<ExportViewerConfigLoadResult?> tryLoadSecretsFromFirebaseRemote(
   final siteDataUrl = param(ExportRemoteConfigKeys.siteDataUrl, fallback: siteDataUrlFallback);
 
   final github = ExportGithubConfig(
-    owner: param(ExportRemoteConfigKeys.githubOwner),
-    repo: param(ExportRemoteConfigKeys.githubRepo),
+    owner: normalizeGithubOwner(param(ExportRemoteConfigKeys.githubOwner)),
+    repo: normalizeGithubRepo(param(ExportRemoteConfigKeys.githubRepo)),
     branch: param(ExportRemoteConfigKeys.githubBranch, fallback: 'main'),
     siteJsonPath: param(ExportRemoteConfigKeys.githubSiteJsonPath, fallback: 'site.json'),
     mediaFolder: param(ExportRemoteConfigKeys.githubMediaFolder, fallback: 'media'),

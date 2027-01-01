@@ -212,13 +212,41 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     final bytes = await file.readAsBytes();
     final github = widget.config.github;
     if (github == null || !github.isConfigured) {
-      _showSnack('Set up GitHub in Firebase Remote Config to upload photos.');
+      _showSnack('Photo upload is not available yet. Please try again later.');
       return;
     }
     final name = '${_uuid.v4()}.${file.name.split('.').last}';
     final url = await ExportGithubService(github).uploadBytes(bytes: bytes, fileName: name);
     onUrl(url);
     _showSnack('Photo updated');
+  }
+
+  /// Uploads a short reel MP4 to the site `media/` folder (same as product photos).
+  Future<String?> _pickAndUploadReelVideo() async {
+    final file = await _picker.pickVideo(source: ImageSource.gallery);
+    if (file == null) return null;
+    final github = widget.config.github;
+    if (github == null || !github.isConfigured) {
+      _showSnack('Video upload is not available yet. Please try again later.');
+      return null;
+    }
+    try {
+      final bytes = await file.readAsBytes();
+      final rawExt = file.name.contains('.') ? file.name.split('.').last.toLowerCase() : 'mp4';
+      final ext = RegExp(r'^[a-z0-9]{2,5}$').hasMatch(rawExt) ? rawExt : 'mp4';
+      final name = '${_uuid.v4()}.$ext';
+      final url = await ExportGithubService(github).uploadBytes(
+        bytes: bytes,
+        fileName: name,
+        commitMessage: 'Upload reel video',
+      );
+      _showSnack('Reel video uploaded');
+      return url;
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Bad state: ', '').replaceFirst('StateError: ', '');
+      _showSnack(msg.startsWith('GitHub') ? msg : 'Reel upload failed: $msg');
+      return null;
+    }
   }
 
   Future<void> _save() async {
@@ -233,7 +261,8 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
       }
       widget.onSaved(_doc);
     } catch (e) {
-      _showSnack('Save failed: $e');
+      final msg = e.toString().replaceFirst('Bad state: ', '').replaceFirst('StateError: ', '');
+      _showSnack(msg.startsWith('GitHub') ? msg : 'Save failed: $msg');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -737,6 +766,7 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
         const SizedBox(height: 12),
         ExportAdminReelSlot(
           videoUrl: item['videoUrl'] as String?,
+          onUploadVideo: _pickAndUploadReelVideo,
           onUrlChanged: (v) {
             item['videoUrl'] = v;
             commit();
