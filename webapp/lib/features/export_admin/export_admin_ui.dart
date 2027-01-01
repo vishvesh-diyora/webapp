@@ -72,7 +72,7 @@ class ExportAdminHomeHeader extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Content admin',
+                        'Admin Panel',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -121,7 +121,8 @@ class ExportAdminHomeHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'One admin for every template. Edit sections below, then save to update the live site.',
+                  'Update photos, text, and other details in any section below.\n'
+                  'Tap Save changes when you\'re done — your website updates for visitors.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     height: 1.45,
@@ -299,6 +300,99 @@ class ExportAdminHomeTile extends StatelessWidget {
                   Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Home row with an on/off switch (no drill-in screen).
+class ExportAdminHomeSwitchRow extends StatelessWidget {
+  const ExportAdminHomeSwitchRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: theme.dividerColor),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: primary.withValues(alpha: 0.07),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Icon(icon, size: 22, color: primary),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: const Color(0xFF0F172A),
+                          letterSpacing: -0.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch.adaptive(
+                  value: value,
+                  onChanged: onChanged,
+                ),
+              ],
             ),
           ),
         ),
@@ -520,12 +614,15 @@ class ExportAdminEditableImage extends StatelessWidget {
     required this.onChange,
     this.height = 160,
     this.width,
+    this.aspectRatio,
   });
 
   final String? imageUrl;
   final VoidCallback onChange;
   final double height;
   final double? width;
+  /// When set with full width, height follows [width / aspectRatio] (e.g. 16:9 banners).
+  final double? aspectRatio;
 
   bool get _has => imageUrl != null && imageUrl!.trim().isNotEmpty;
 
@@ -533,72 +630,77 @@ class ExportAdminEditableImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final compact = width != null && width! < 140;
+    final frame = Stack(
+      children: [
+        Positioned.fill(
+          child: Material(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onChange,
+              child: _has
+                  ? Image.network(
+                      imageUrl!,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.broken_image_outlined,
+                        color: theme.colorScheme.outline,
+                      ),
+                    )
+                  : Icon(Icons.add_photo_alternate_outlined, color: theme.colorScheme.outline),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: Material(
+            color: Colors.black.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              onTap: onChange,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
+                    if (!compact) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        'Change',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final Widget sized;
+    if (aspectRatio != null && width == null) {
+      sized = AspectRatio(aspectRatio: aspectRatio!, child: frame);
+    } else {
+      sized = SizedBox(width: width ?? double.infinity, height: height, child: frame);
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: SizedBox(
-          width: width ?? double.infinity,
-          height: height,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Material(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(14),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: onChange,
-                    child: _has
-                        ? Image.network(
-                            imageUrl!,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            height: height,
-                            errorBuilder: (_, _, _) => Icon(
-                              Icons.broken_image_outlined,
-                              color: theme.colorScheme.outline,
-                            ),
-                          )
-                        : Icon(Icons.add_photo_alternate_outlined, color: theme.colorScheme.outline),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Material(
-                  color: Colors.black.withValues(alpha: 0.72),
-                  borderRadius: BorderRadius.circular(20),
-                  child: InkWell(
-                    onTap: onChange,
-                    borderRadius: BorderRadius.circular(20),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: 6),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.edit_rounded, size: 14, color: Colors.white),
-                          if (!compact) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              'Change',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        child: sized,
       ),
     );
   }
@@ -706,9 +808,93 @@ class ExportAdminSocialPlatformField extends StatelessWidget {
   }
 }
 
+/// Admin text field with stable controller + left-to-right input (fixes reversed typing on web).
+class ExportAdminTextField extends StatefulWidget {
+  const ExportAdminTextField({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.decoration,
+    this.minLines,
+    this.maxLines,
+    this.obscureText = false,
+    this.keyboardType,
+    this.textInputAction,
+    this.onSubmitted,
+    this.autofocus = false,
+    this.style,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+  final InputDecoration? decoration;
+  final int? minLines;
+  final int? maxLines;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final bool autofocus;
+  final TextStyle? style;
+
+  @override
+  State<ExportAdminTextField> createState() => _ExportAdminTextFieldState();
+}
+
+class _ExportAdminTextFieldState extends State<ExportAdminTextField> {
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.value);
+  }
+
+  @override
+  void didUpdateWidget(covariant ExportAdminTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value == _controller.text) return;
+    final current = _controller.value;
+    final nextLength = widget.value.length;
+    final base = current.selection.baseOffset.clamp(0, nextLength);
+    final extent = current.selection.extentOffset.clamp(0, nextLength);
+    _controller.value = TextEditingValue(
+      text: widget.value,
+      selection: current.selection.isCollapsed
+          ? TextSelection.collapsed(offset: extent)
+          : TextSelection(baseOffset: base, extentOffset: extent),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      textDirection: TextDirection.ltr,
+      decoration: widget.decoration,
+      minLines: widget.minLines,
+      maxLines: widget.maxLines,
+      obscureText: widget.obscureText,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      autofocus: widget.autofocus,
+      style: widget.style,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+    );
+  }
+}
+
 InputDecoration exportAdminInputDecoration(BuildContext context, String label) {
   final theme = Theme.of(context);
   final input = theme.inputDecorationTheme;
+  final labelBase = input.labelStyle ?? theme.textTheme.bodyMedium;
   return InputDecoration(
     labelText: label,
     isDense: true,
@@ -720,8 +906,12 @@ InputDecoration exportAdminInputDecoration(BuildContext context, String label) {
     focusedBorder: input.focusedBorder,
     errorBorder: input.errorBorder,
     focusedErrorBorder: input.focusedErrorBorder,
-    labelStyle: input.labelStyle,
+    labelStyle: GoogleFonts.plusJakartaSans(
+      fontSize: labelBase?.fontSize ?? 14,
+      fontWeight: FontWeight.w500,
+      color: labelBase?.color ?? theme.colorScheme.onSurfaceVariant,
+    ),
     floatingLabelStyle: input.floatingLabelStyle,
-    hintStyle: input.hintStyle,
+    hintStyle: input.hintStyle ?? GoogleFonts.plusJakartaSans(color: const Color(0xFF94A3B8)),
   );
 }

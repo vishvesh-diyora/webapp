@@ -20,13 +20,13 @@ abstract final class CategoryType {
         businessProfile => 'Business Profile',
         giftReveal => 'Gift Reveal',
         restaurantMenu => 'Restaurant Menu',
-        ecommerce => 'Ecommerce Product Catalogue',
+        ecommerce => 'Ecommerce Or Shopping',
         _ => 'Website',
       };
 
   /// Title shown on the home category list and category detail app bar.
   static String homeTitle(int type) => switch (type) {
-        ecommerce => 'Ecommerce Catalogue',
+        ecommerce => 'Ecommerce Or Shopping',
         restaurantMenu => 'Restaurant Menu',
         businessProfile => 'Business Profile',
         portfolio => 'Portfolio',

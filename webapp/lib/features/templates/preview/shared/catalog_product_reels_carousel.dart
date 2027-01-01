@@ -69,11 +69,13 @@ class CatalogProductReelsCarousel extends StatelessWidget {
                         catalogReelVideoUrl(reel, fallbackIndex: index);
                     return SizedBox(
                       width: cellWidth,
-                      child: _ReelCard(
-                        videoUrl: videoUrl,
-                        product: product,
-                        theme: theme,
-                        onTap: () => onReelTap(product),
+                      child: RepaintBoundary(
+                        child: _ReelCard(
+                          videoUrl: videoUrl,
+                          product: product,
+                          theme: theme,
+                          onTap: () => onReelTap(product),
+                        ),
                       ),
                     );
                   },

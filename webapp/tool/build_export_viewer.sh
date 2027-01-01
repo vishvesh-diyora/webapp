@@ -5,6 +5,7 @@ rm -rf assets/export_viewer
 flutter build web \
   -t lib/export_viewer_main.dart \
   --release \
+  --wasm \
   --dart-define=EXPORT_VIEWER=true \
   --base-href / \
   --no-wasm-dry-run \

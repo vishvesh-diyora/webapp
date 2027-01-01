@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/export_admin/export_admin_editor_screen.dart';
 import 'package:webapp/features/export_admin/export_admin_theme.dart';
 import 'package:webapp/features/export_admin/export_public_theme.dart';
@@ -17,7 +16,8 @@ import 'package:webapp/features/website/domain/entities/website_document.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.config.allowRuntimeFetching = !PreviewPerformance.exportHosted;
+  // Load Plus Jakarta Sans for /admin (and public site chrome) on hosted exports.
+  GoogleFonts.config.allowRuntimeFetching = true;
   usePathUrlStrategy();
   final startOnAdmin = exportViewerIsAdminPath();
   exportViewerPinAdminPathIfNeeded(startOnAdmin);
@@ -93,6 +93,12 @@ class _ExportHostedAppState extends State<ExportHostedApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: theme,
+        locale: const Locale('en', 'US'),
+        supportedLocales: const [Locale('en', 'US')],
+        builder: (context, child) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: _buildAdminShell(),
       );
     }
@@ -115,7 +121,7 @@ class _ExportHostedAppState extends State<ExportHostedApp> {
     if (exportAdminIsLoggedIn()) {
       if (_document == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Content admin')),
+          appBar: AppBar(title: const Text('Admin Panel')),
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -175,17 +181,11 @@ class _PublicSiteShell extends StatelessWidget {
           mobileProfileLayout: mobileProfileLayout,
         );
 
-        Widget body = CategoryTemplatePreviewContent(
+        final body = CategoryTemplatePreviewContent(
           document: document,
           compact: compact,
           mobileProfileLayout: mobileProfileLayout,
         );
-        if (PreviewPerformance.disableUiAnimations) {
-          body = MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: body,
-          );
-        }
 
         return Scaffold(
           backgroundColor: screenBg.color ?? const Color(0xFFF8FAFC),

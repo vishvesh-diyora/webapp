@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:webapp/features/templates/preview/shared/site_banner_layout.dart';
 
 /// Image picker tile for export admin (preview + upload, no raw URL field).
 class ExportAdminMediaField extends StatelessWidget {
@@ -36,7 +37,7 @@ class ExportAdminMediaField extends StatelessWidget {
           child: InkWell(
             onTap: onUpload,
             child: AspectRatio(
-              aspectRatio: aspectRatio ?? 16 / 9,
+              aspectRatio: aspectRatio ?? SiteBannerLayout.aspectRatio,
               child: Stack(
                 fit: StackFit.expand,
                 children: [

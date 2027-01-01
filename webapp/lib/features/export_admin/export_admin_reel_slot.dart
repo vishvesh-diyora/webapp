@@ -145,6 +145,7 @@ class ExportAdminReelSlot extends StatelessWidget {
                   const SizedBox(height: 16),
                   TextField(
                     controller: controller,
+                    textDirection: TextDirection.ltr,
                     decoration: exportAdminInputDecoration(ctx, 'Video link'),
                     onChanged: (_) => setSheetState(() {}),
                   ),

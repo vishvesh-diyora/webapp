@@ -41,21 +41,14 @@ class SplitMonochromeDesign extends StatelessWidget {
     final p = PortfolioDesignHelpers.profile;
 
     if (mobileProfileLayout) {
-      final bannerH = c ? 220.0 : 280.0;
-
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: bannerH,
-            width: double.infinity,
-            child: PortfolioProfileImage(
-              profile: p,
-              shape: ProfileImageShape.banner,
-              bannerHeight: bannerH,
-              grayscale: true,
-              alignment: Alignment.topCenter,
-            ),
+          PortfolioProfileImage(
+            profile: p,
+            shape: ProfileImageShape.banner,
+            grayscale: true,
+            alignment: Alignment.topCenter,
           ),
           _contentPanel(p, c, centered: true),
         ],

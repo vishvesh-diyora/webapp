@@ -102,11 +102,11 @@ class CatalogProductGrid extends StatelessWidget {
   }) {
     if (items.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
-    if (CatalogListingSkins.isCustom(theme.variant) && !PreviewPerformance.efficientCatalogProductGrid) {
+    if (CatalogListingSkins.isCustom(theme.variant)) {
       return SliverPadding(
         padding: padding,
-        sliver: SliverToBoxAdapter(
-          child: CatalogListingSkins.products(
+        sliver: SliverMainAxisGroup(
+          slivers: CatalogListingSkins.productSlivers(
             items: items,
             theme: theme,
             compact: compact,

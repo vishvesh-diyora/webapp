@@ -1,3 +1,12 @@
+/// Primary block flag: show add-to-cart on ecommerce & restaurant (default on).
+const String kCatalogAddToCartEnabledKey = 'addToCartEnabled';
+
+bool catalogAddToCartEnabled(Map<String, dynamic>? primary) {
+  final raw = primary?[kCatalogAddToCartEnabledKey];
+  if (raw is bool) return raw;
+  return true;
+}
+
 String catalogItemLabel(Map<String, dynamic> item) =>
     item['title'] as String? ?? item['name'] as String? ?? 'Item';
 

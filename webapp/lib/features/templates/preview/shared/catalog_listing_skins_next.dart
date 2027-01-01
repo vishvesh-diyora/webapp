@@ -184,6 +184,71 @@ abstract final class CatalogNextSkins {
       ),
     };
   }
+
+  static List<Widget> productSlivers({
+    required List<Map<String, dynamic>> items,
+    required LayoutTheme theme,
+    required bool compact,
+    required bool showAddToCart,
+    required CartScope? cart,
+    required ValueChanged<Map<String, dynamic>>? onProductTap,
+  }) {
+    if (items.isEmpty) return const [];
+    return switch (theme.variant) {
+      7 => [
+          _BrutalGrid(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ).buildSliver(),
+        ],
+      8 => [
+          _JournalList(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ).buildSliver(),
+        ],
+      9 => [
+          _RunwayGrid(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ).buildSliver(),
+        ],
+      10 => [
+          _NeonGrid(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ).buildSliver(),
+        ],
+      _ => [
+          SliverToBoxAdapter(
+            child: _Filmstrip(
+              items: items,
+              theme: theme,
+              compact: compact,
+              showAddToCart: showAddToCart,
+              cart: cart,
+              onProductTap: onProductTap,
+            ),
+          ),
+        ],
+    };
+  }
 }
 
 class _Horizontal extends StatelessWidget {
@@ -555,7 +620,7 @@ class _BrutalGrid extends StatelessWidget {
       columnsFor: (width) => width < 280 ? 1 : (width < 980 ? 2 : 3),
       imageAspect: 1.35,
       textBlock: (compact ? 14 : 16) * theme.fontScale.clamp(1.0, 1.3) * 2.7 + (compact ? 70 : 76),
-      builder: (item, onTap) {
+      builder: (context, item, onTap) {
         final name = catalogItemLabel(item);
         final sale = catalogSalePrice(item);
         return _Tap(
@@ -614,6 +679,73 @@ class _BrutalGrid extends StatelessWidget {
       },
     );
   }
+
+  Widget buildSliver() {
+    return _FitGrid(
+      items: items,
+      onProductTap: onProductTap,
+      columnsFor: (width) => width < 280 ? 1 : (width < 980 ? 2 : 3),
+      imageAspect: 1.35,
+      textBlock: (compact ? 14 : 16) * theme.fontScale.clamp(1.0, 1.3) * 2.7 + (compact ? 70 : 76),
+      builder: (context, item, onTap) {
+        final name = catalogItemLabel(item);
+        final sale = catalogSalePrice(item);
+        return _Tap(
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.surface,
+              border: Border.all(color: theme.text, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(aspectRatio: 1.35, child: _photo(_lead(item), theme)),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.all(compact ? 10 : 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name.toUpperCase(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.heading(compact, size: compact ? 14 : 16).copyWith(letterSpacing: 0.4),
+                        ),
+                        const SizedBox(height: 8),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Container(
+                                color: theme.secondary,
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                child: Text(
+                                  catalogMoney(context, sale),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme
+                                      .body(compact, size: 12)
+                                      .copyWith(color: theme.text, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _add(showAddToCart, cart, item, theme, compact, icon: theme.text, fill: theme.accent),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).buildSliver();
+  }
 }
 
 class _JournalList extends StatelessWidget {
@@ -654,6 +786,36 @@ class _JournalList extends StatelessWidget {
               ),
             ],
           ],
+        );
+      },
+    );
+  }
+
+  Widget buildSliver() {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final sideBySide = constraints.crossAxisExtent >= 680;
+        return SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, i) {
+              return Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : (compact ? 16 : 22)),
+                child: _JournalRow(
+                  item: items[i],
+                  flip: i.isOdd,
+                  sideBySide: sideBySide,
+                  theme: theme,
+                  compact: compact,
+                  showAddToCart: showAddToCart,
+                  cart: cart,
+                  onTap: onProductTap == null ? null : () => onProductTap!(items[i]),
+                ),
+              );
+            },
+            childCount: items.length,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
         );
       },
     );
@@ -736,7 +898,7 @@ class _RunwayGrid extends StatelessWidget {
       columnsFor: (width) => width < 280 ? 1 : (width < 1100 ? 2 : 3),
       imageAspect: 0.92,
       textBlock: (compact ? 148 : 162) * theme.fontScale.clamp(1.0, 1.3),
-      builder: (item, onTap) {
+      builder: (context, item, onTap) {
         final name = catalogItemLabel(item);
         final sale = catalogSalePrice(item);
         final compareAt = catalogCompareAtPrice(item);
@@ -801,6 +963,79 @@ class _RunwayGrid extends StatelessWidget {
       },
     );
   }
+
+  Widget buildSliver() {
+    return _FitGrid(
+      items: items,
+      onProductTap: onProductTap,
+      columnsFor: (width) => width < 280 ? 1 : (width < 1100 ? 2 : 3),
+      imageAspect: 0.92,
+      textBlock: (compact ? 148 : 162) * theme.fontScale.clamp(1.0, 1.3),
+      builder: (context, item, onTap) {
+        final name = catalogItemLabel(item);
+        final sale = catalogSalePrice(item);
+        final compareAt = catalogCompareAtPrice(item);
+        return _Tap(
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.surface,
+              border: Border.all(color: theme.primary.withValues(alpha: 0.55)),
+            ),
+            child: Column(
+              children: [
+                AspectRatio(aspectRatio: 0.92, child: _photo(_lead(item), theme)),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(12, compact ? 12 : 16, 12, compact ? 12 : 16),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: theme.heading(compact, size: compact ? 15 : 17).copyWith(fontWeight: FontWeight.w400),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          catalogMoney(context, sale),
+                          style: theme
+                              .body(compact, size: 13)
+                              .copyWith(color: theme.primary, fontWeight: FontWeight.w700, letterSpacing: 1),
+                        ),
+                        if (compareAt != null)
+                          Text(
+                            catalogMoney(context, compareAt),
+                            style: theme
+                                .body(compact, size: 10)
+                                .copyWith(
+                                  decoration: TextDecoration.lineThrough,
+                                  color: theme.text.withValues(alpha: 0.4),
+                                ),
+                          ),
+                        const SizedBox(height: 8),
+                        _add(
+                          showAddToCart,
+                          cart,
+                          item,
+                          theme,
+                          compact,
+                          icon: theme.secondary,
+                          fill: theme.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).buildSliver();
+  }
 }
 
 class _NeonGrid extends StatelessWidget {
@@ -828,7 +1063,7 @@ class _NeonGrid extends StatelessWidget {
       columnsFor: (width) => width < 280 ? 1 : (width < 1020 ? 2 : 3),
       imageAspect: 1.25,
       textBlock: (compact ? 128 : 134) * theme.fontScale.clamp(1.0, 1.3),
-      builder: (item, onTap) {
+      builder: (context, item, onTap) {
         final name = catalogItemLabel(item);
         final subtitle = catalogProductSubtitle(item);
         final sale = catalogSalePrice(item);
@@ -909,6 +1144,96 @@ class _NeonGrid extends StatelessWidget {
         );
       },
     );
+  }
+
+  Widget buildSliver() {
+    return _FitGrid(
+      items: items,
+      onProductTap: onProductTap,
+      columnsFor: (width) => width < 280 ? 1 : (width < 1020 ? 2 : 3),
+      imageAspect: 1.25,
+      textBlock: (compact ? 128 : 134) * theme.fontScale.clamp(1.0, 1.3),
+      builder: (context, item, onTap) {
+        final name = catalogItemLabel(item);
+        final subtitle = catalogProductSubtitle(item);
+        final sale = catalogSalePrice(item);
+        return _Tap(
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: theme.cardDecoration(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(
+                  aspectRatio: 1.25,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _photo(_lead(item), theme),
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(height: 3, color: theme.primary),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.all(compact ? 10 : 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.heading(compact, size: 14),
+                        ),
+                        if (subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.body(compact, size: 11),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                catalogMoney(context, sale),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme
+                                    .body(compact, size: 13)
+                                    .copyWith(color: theme.primary, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            _add(
+                              showAddToCart,
+                              cart,
+                              item,
+                              theme,
+                              compact,
+                              icon: theme.secondary,
+                              fill: theme.primary,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).buildSliver();
   }
 }
 
@@ -1023,7 +1348,7 @@ class _FitGrid extends StatelessWidget {
   final int Function(double width) columnsFor;
   final double imageAspect;
   final double textBlock;
-  final Widget Function(Map<String, dynamic> item, VoidCallback? onTap) builder;
+  final Widget Function(BuildContext context, Map<String, dynamic> item, VoidCallback? onTap) builder;
 
   @override
   Widget build(BuildContext context) {
@@ -1046,8 +1371,37 @@ class _FitGrid extends StatelessWidget {
           itemCount: items.length,
           itemBuilder: (context, index) {
             final item = items[index];
-            return builder(item, onProductTap == null ? null : () => onProductTap!(item));
+            return builder(context, item, onProductTap == null ? null : () => onProductTap!(item));
           },
+        );
+      },
+    );
+  }
+
+  Widget buildSliver() {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final gap = 12.0;
+        final columns = columnsFor(constraints.crossAxisExtent);
+        final cellWidth = (constraints.crossAxisExtent - gap * (columns - 1)) / columns;
+        final imageHeight = cellWidth / imageAspect;
+        final aspect = cellWidth / (imageHeight + textBlock);
+        return SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: gap,
+            childAspectRatio: aspect,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final item = items[index];
+              return builder(context, item, onProductTap == null ? null : () => onProductTap!(item));
+            },
+            childCount: items.length,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
         );
       },
     );

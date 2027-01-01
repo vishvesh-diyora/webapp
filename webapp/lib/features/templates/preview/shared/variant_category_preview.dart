@@ -54,6 +54,9 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
 
   final GlobalKey<NavigatorState> _catalogNavigatorKey = GlobalKey<NavigatorState>();
 
+  /// Home route is built once by [Navigator]; bump this so search/category UI refreshes.
+  final ValueNotifier<int> _catalogHomeRevision = ValueNotifier(0);
+
   CatalogItemSort _catalogSort = CatalogItemSort.popularity;
   bool _catalogSearchOpen = false;
   String? _catalogCategoryFilter;
@@ -67,6 +70,14 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
 
   bool get _isCatalogType =>
       widget.document.type == CategoryType.ecommerce || widget.document.type == CategoryType.restaurantMenu;
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    if (_isCatalogType) {
+      _catalogHomeRevision.value++;
+    }
+  }
 
   void _syncCatalogNavigatorRegistration() {
     void notify(GlobalKey<NavigatorState>? key) {
@@ -93,6 +104,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
   @override
   void dispose() {
     widget.onCatalogNavigatorReady?.call(null);
+    _catalogHomeRevision.dispose();
     super.dispose();
   }
 
@@ -233,29 +245,6 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
           ],
         ],
       );
-    }
-
-    if (CatalogListingSkins.isCustom(theme.variant) && !PreviewPerformance.efficientCatalogProductGrid) {
-      slivers.add(
-        SliverPadding(
-          padding: theme.pad(compact),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CatalogListingSkins.sectionHeader(title, theme, compact),
-                SizedBox(height: compact ? 12 : 14),
-                headerBlock(includeTitle: false),
-                if (sorted.isNotEmpty) ...[
-                  SizedBox(height: compact ? 10 : 12),
-                  _tertiaryItems(sorted, theme, theme.tertiaryLayout, cart, onProductTap: onProductTap),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-      return;
     }
 
     if (CatalogListingSkins.isCustom(theme.variant)) {
@@ -400,8 +389,9 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     );
   }
 
-  Widget _performanceScrollView(List<Widget> slivers) {
+  Widget _performanceScrollView(List<Widget> slivers, {required String viewKey}) {
     return CustomScrollView(
+      key: ValueKey(viewKey),
       scrollCacheExtent: PreviewPerformance.scrollCache,
       physics: const ClampingScrollPhysics(),
       slivers: slivers,
@@ -445,7 +435,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
 
     slivers.add(SliverToBoxAdapter(child: CatalogStoreFooter(primary: primary, theme: theme, compact: compact)));
 
-    return _performanceScrollView(slivers);
+    return _performanceScrollView(slivers, viewKey: 'catalog-home');
   }
 
   @override
@@ -482,18 +472,21 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
               settings: const RouteSettings(name: '/'),
               theme: theme,
               animate: false,
-              child: _buildCatalogMainScreen(
-                primary: primary,
-                secondary: secondary,
-                tertiary: tertiary,
-                theme: theme,
-                cart: cart,
-                logo: logo,
-                title: title,
-                tagline: tagline,
-                phone: phone,
-                email: email,
-                catalogItems: catalogItems,
+              child: ValueListenableBuilder<int>(
+                valueListenable: _catalogHomeRevision,
+                builder: (context, _, __) => _buildCatalogMainScreen(
+                  primary: primary,
+                  secondary: secondary,
+                  tertiary: tertiary,
+                  theme: theme,
+                  cart: cart,
+                  logo: logo,
+                  title: title,
+                  tagline: tagline,
+                  phone: phone,
+                  email: email,
+                  catalogItems: catalogItems,
+                ),
               ),
             );
           },
@@ -571,6 +564,10 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
     required String email,
     required List<Map<String, dynamic>> catalogItems,
   }) {
+    final screenKey = _catalogListingOpen
+        ? 'screen-listing:${_catalogCategoryFilter ?? 'search'}'
+        : 'screen-home';
+
     final content = _catalogListingOpen
         ? _buildCatalogSearchContent(
             primary: primary,
@@ -593,11 +590,13 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
             catalogItems: catalogItems,
           );
 
+    Widget body = KeyedSubtree(key: ValueKey(screenKey), child: content);
+
     if (theme.navStyle == 'bottom' && !_catalogListingOpen) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: content),
+          Expanded(child: body),
           SiteNavBar(
             theme: theme,
             title: title,
@@ -611,7 +610,7 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
       );
     }
 
-    return content;
+    return body;
   }
 
   Widget _buildCatalogProductDetailScreen({
@@ -699,7 +698,10 @@ class _VariantCategoryPreviewState extends State<VariantCategoryPreview> {
       onProductTap: _openProductDetail,
     );
     slivers.add(SliverToBoxAdapter(child: CatalogStoreFooter(primary: primary, theme: theme, compact: compact)));
-    return _performanceScrollView(slivers);
+    final listingKey = categoryName != null && categoryName.isNotEmpty
+        ? 'catalog-category:$categoryName'
+        : 'catalog-search';
+    return _performanceScrollView(slivers, viewKey: listingKey);
   }
 
   Widget _buildContent({

@@ -5,6 +5,7 @@ import 'package:webapp/features/dashboard/data/category_templates_data.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 import 'package:webapp/features/dashboard/screens/category_detail_screen.dart';
 import 'package:webapp/features/dashboard/widgets/dashboard_page_header.dart';
+import 'package:webapp/features/templates/preview/shared/site_banner_layout.dart';
 
 class HomeConfiguratorTab extends StatefulWidget {
   const HomeConfiguratorTab({super.key});
@@ -49,7 +50,7 @@ class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
   static const _categories = [
     _CategoryData(
       type: CategoryType.ecommerce,
-      title: 'Ecommerce Catalogue',
+      title: 'Ecommerce Or Shopping',
       price: 'Free',
       gradient: [Color(0xFF10B981), Color(0xFF34D399)],
       icon: Icons.shopping_bag_outlined,
@@ -158,8 +159,9 @@ class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
   }
 
   static double _mobileBannerHeight(double screenWidth) {
-    final clamped = screenWidth.clamp(320.0, AppConstants.maxDashboardWidth);
-    return (clamped * 0.42).clamp(150.0, 220.0);
+    const pagePadding = 12.0;
+    final cardWidth = screenWidth * 0.88 - pagePadding;
+    return SiteBannerLayout.heightForWidth(cardWidth);
   }
 
   static Widget _categoryListSliver(BuildContext context) {
@@ -229,18 +231,14 @@ class _BannerCard extends StatelessWidget {
 
   Color get _shadowColor => data.gradient.last;
 
-  static double _resolveBannerHeight(BoxConstraints constraints, bool compact) {
-    if (constraints.hasBoundedHeight && constraints.maxHeight > 0) {
-      return constraints.maxHeight;
-    }
-    return compact ? 124 : 140;
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final height = _resolveBannerHeight(constraints, compact);
+        final width = constraints.maxWidth;
+        final height = constraints.hasBoundedHeight && constraints.maxHeight > 0
+            ? constraints.maxHeight
+            : SiteBannerLayout.heightForWidth(width);
 
         return DecoratedBox(
           decoration: BoxDecoration(
@@ -257,7 +255,7 @@ class _BannerCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             child: SizedBox(
               height: height,
-              width: double.infinity,
+              width: width,
               child: Stack(
                 clipBehavior: Clip.antiAlias,
                 children: [

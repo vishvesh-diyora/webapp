@@ -5,42 +5,41 @@ abstract final class PreviewPerformance {
   /// Set via `--dart-define=EXPORT_VIEWER=true` when building [export_viewer_main].
   static const bool exportHosted = bool.fromEnvironment('EXPORT_VIEWER', defaultValue: false);
 
-  /// Lighter scroll + media on production-hosted templates.
-  static bool get reduceMotion => exportHosted;
+  /// Hosted sites keep the same motion as the in-app preview.
+  static bool get reduceMotion => false;
 
   /// Extra layout cache ahead of the viewport (logical pixels).
-  static double get scrollCacheExtent => exportHosted ? 720 : 480;
+  static double get scrollCacheExtent => exportHosted ? 640 : 480;
 
   static ScrollCacheExtent get scrollCache => ScrollCacheExtent.pixels(scrollCacheExtent);
 
-  /// Autoplay reel `<video>` / Drive iframes fight CanvasKit scroll on web.
-  static bool get autoplayCatalogReels => !exportHosted;
+  /// Muted reel autoplay on app preview and hosted web.
+  static bool get autoplayCatalogReels => true;
 
-  /// Cap horizontal reel strip length on hosted sites.
-  static int maxCatalogReelsOnScreen(int visibleSlots) =>
-      exportHosted ? (visibleSlots + 1).clamp(2, 6) : 1000;
+  /// Horizontal reel strip is lazy; keep the full catalog like the app.
+  static int maxCatalogReelsOnScreen(int visibleSlots) => 1000;
 
-  /// Banner carousel auto-advance competes with catalog scroll.
-  static bool get autoplayCatalogBanners => !exportHosted;
+  /// Banner carousel auto-advance matches the in-app preview.
+  static bool get autoplayCatalogBanners => true;
 
-  /// Reel strip (even static posters) adds decode + layout cost while scrolling.
-  static bool get showCatalogReels => !exportHosted;
+  /// Ecommerce / restaurant reels stay visible on hosted sites.
+  static bool get showCatalogReels => true;
 
-  /// One banner image instead of [PageView] + timers on static hosts.
-  static bool get staticCatalogBanners => exportHosted;
+  /// Keep the paging banner carousel on hosted sites.
+  static bool get staticCatalogBanners => false;
 
-  /// Drop heavy card shadows / glass on product tiles (big CanvasKit win).
-  static bool get lightweightCards => exportHosted;
+  /// Keep template card shadows / glass so hosted sites match the app.
+  static bool get lightweightCards => false;
 
-  /// Templates 2–11 custom shrink-wrapped grids → standard lazy grid on host.
-  static bool get efficientCatalogProductGrid => exportHosted;
+  /// Keep custom catalog skins (2–11). Product cells are lazy slivers instead.
+  static bool get efficientCatalogProductGrid => false;
 
-  /// Site-wide: no implicit / hero animations on Cloudflare deploys.
-  static bool get disableUiAnimations => exportHosted;
+  /// Keep UI motion on hosted sites.
+  static bool get disableUiAnimations => false;
 
-  /// Cap shrink-wrapped portfolio / gallery grids on static hosts.
-  static int get maxHostedGalleryItems => exportHosted ? 12 : 10000;
+  /// Hosted galleries match the in-app preview.
+  static int get maxHostedGalleryItems => 10000;
 
-  /// Gift reveal: skip particle overlays that repaint every frame.
-  static bool get giftParticleEffects => !exportHosted;
+  /// Gift reveal particles stay on for hosted sites.
+  static bool get giftParticleEffects => true;
 }

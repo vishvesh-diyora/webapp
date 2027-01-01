@@ -12,7 +12,13 @@ abstract final class ExportAdminTheme {
   static ThemeData get data {
     // Full builder app theme (Plus Jakarta + indigo M3), with admin-only surface tweaks.
     final base = AppTheme.light;
+    final jakarta = GoogleFonts.plusJakartaSansTextTheme(base.textTheme).apply(
+      bodyColor: _foreground,
+      displayColor: _foreground,
+    );
     return base.copyWith(
+      textTheme: jakarta,
+      primaryTextTheme: GoogleFonts.plusJakartaSansTextTheme(base.primaryTextTheme),
       scaffoldBackgroundColor: _canvas,
       dividerColor: _border,
       appBarTheme: base.appBarTheme.copyWith(

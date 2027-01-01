@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -79,7 +78,7 @@ abstract final class ImageAssetService {
 
   static int? _cacheDimension(double logical, double dpr) {
     if (!logical.isFinite || logical <= 0) return null;
-    return (logical * dpr).round().clamp(1, 1600);
+    return (logical * dpr).round().clamp(1, 2048);
   }
 
   static double _placeholderIconSize(double width, double height) {
@@ -129,25 +128,31 @@ abstract final class ImageAssetService {
       );
     } else if (path.startsWith('http')) {
       final dpr = WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
+      final cacheW = width >= height ? _cacheDimension(width, dpr) : null;
+      final cacheH = height > width ? _cacheDimension(height, dpr) : null;
       child = Image.network(
         path,
         width: width,
         height: height,
         fit: fit,
-        filterQuality: PreviewPerformance.exportHosted ? FilterQuality.low : FilterQuality.medium,
-        cacheWidth: _cacheDimension(width, dpr),
-        cacheHeight: _cacheDimension(height, dpr),
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        cacheWidth: cacheW,
+        cacheHeight: cacheH,
       );
     } else {
       final dpr = WidgetsBinding.instance.platformDispatcher.views.first.devicePixelRatio;
+      final cacheW = width >= height ? _cacheDimension(width, dpr) : null;
+      final cacheH = height > width ? _cacheDimension(height, dpr) : null;
       child = Image.file(
         File(path),
         width: width,
         height: height,
         fit: fit,
-        filterQuality: PreviewPerformance.exportHosted ? FilterQuality.low : FilterQuality.medium,
-        cacheWidth: _cacheDimension(width, dpr),
-        cacheHeight: _cacheDimension(height, dpr),
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        cacheWidth: cacheW,
+        cacheHeight: cacheH,
       );
     }
 

@@ -7,7 +7,7 @@ const p = path.join(__dirname, '..', 'assets', 'export_viewer', 'index.html');
 let html = fs.readFileSync(p, 'utf8');
 
 const perfCss =
-  '  <style>html,body{margin:0;background:#f8fafc;touch-action:pan-x pan-y;}</style>';
+  '  <style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#f8fafc;touch-action:pan-x pan-y;}</style>';
 
 const sw = `<script>
   if ('serviceWorker' in navigator) {
@@ -22,6 +22,9 @@ const fonts = [
   '  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">',
 ].join('\n');
 
+if (!html.includes('dir="ltr"')) {
+  html = html.replace('<html>', '<html lang="en" dir="ltr">');
+}
 if (!html.includes('touch-action:pan-x')) {
   html = html.replace('<title>', perfCss + '\n  <title>');
 }

@@ -165,6 +165,81 @@ abstract final class CatalogListingSkins {
     };
   }
 
+  /// Lazy product slivers for [CustomScrollView] — same cells as [products].
+  static List<Widget> productSlivers({
+    required List<Map<String, dynamic>> items,
+    required LayoutTheme theme,
+    required bool compact,
+    required bool showAddToCart,
+    required CartScope? cart,
+    required ValueChanged<Map<String, dynamic>>? onProductTap,
+  }) {
+    if (items.isEmpty) return const [];
+    if (theme.variant >= 7 && theme.variant <= 11) {
+      return CatalogNextSkins.productSlivers(
+        items: items,
+        theme: theme,
+        compact: compact,
+        showAddToCart: showAddToCart,
+        cart: cart,
+        onProductTap: onProductTap,
+      );
+    }
+
+    return switch (theme.variant) {
+      2 => [
+          _EditorialList(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ).buildSliver(),
+        ],
+      3 => _FeatureMosaic(
+          items: items,
+          theme: theme,
+          compact: compact,
+          showAddToCart: showAddToCart,
+          cart: cart,
+          onProductTap: onProductTap,
+        ).buildSlivers(),
+      4 => [
+          _OverlayGallery(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ).buildSliver(),
+        ],
+      5 => [
+          _LookbookStack(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+          ).buildSliver(),
+        ],
+      _ => [
+          _MeasuredGrid(
+            items: items,
+            theme: theme,
+            compact: compact,
+            showAddToCart: showAddToCart,
+            cart: cart,
+            onProductTap: onProductTap,
+            imageAspect: 1,
+            textBlock: _gridTextBlock(theme, compact),
+          ).buildSliver(),
+        ],
+    };
+  }
+
   static Widget _categoryRail({
     required List<Map<String, dynamic>> categories,
     required int selectedIndex,
@@ -636,6 +711,58 @@ class _EditorialList extends StatelessWidget {
       },
     );
   }
+
+  Widget buildSliver() {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.crossAxisExtent >= 760 ? 2 : 1;
+        final rowCount = (items.length / columns).ceil();
+        final thumb = compact ? 84.0 : 112.0;
+        Widget row(Map<String, dynamic> item) => _ProductTap(
+              onTap: onProductTap == null ? null : () => onProductTap!(item),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: compact ? 12 : 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _thumb(item, theme, thumb, radius: 0),
+                    SizedBox(width: compact ? 12 : 16),
+                    Expanded(child: _copy(context, item, theme, compact, showAddToCart, cart, stacked: true)),
+                  ],
+                ),
+              ),
+            );
+        final divider = Container(height: 1, color: theme.text.withValues(alpha: 0.1));
+        return SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, r) {
+              final start = r * columns;
+              final slice = items.sublist(start, (start + columns).clamp(0, items.length));
+              return Column(
+                children: [
+                  if (columns == 1)
+                    row(slice.first)
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: row(slice.first)),
+                        const SizedBox(width: 32),
+                        Expanded(child: slice.length > 1 ? row(slice[1]) : const SizedBox.shrink()),
+                      ],
+                    ),
+                  if (r != rowCount - 1) divider,
+                ],
+              );
+            },
+            childCount: rowCount,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _FeatureMosaic extends StatelessWidget {
@@ -752,6 +879,113 @@ class _FeatureMosaic extends StatelessWidget {
       ],
     );
   }
+
+  List<Widget> buildSlivers() {
+    final feature = items.first;
+    final rest = items.skip(1).toList();
+    return [
+      SliverToBoxAdapter(
+        child: _FeatureMosaic(
+          items: items,
+          theme: theme,
+          compact: compact,
+          showAddToCart: showAddToCart,
+          cart: cart,
+          onProductTap: onProductTap,
+        )._featuredOnly(feature),
+      ),
+      if (rest.isNotEmpty) ...[
+        SliverToBoxAdapter(child: SizedBox(height: compact ? 12 : 16)),
+        _MeasuredGrid(
+          items: rest,
+          theme: theme,
+          compact: compact,
+          showAddToCart: showAddToCart,
+          cart: cart,
+          onProductTap: onProductTap,
+          imageAspect: 1,
+          textBlock: _gridTextBlock(theme, compact),
+        ).buildSliver(),
+      ],
+    ];
+  }
+
+  Widget _featuredOnly(Map<String, dynamic> feature) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final onTap = onProductTap == null ? null : () => onProductTap!(feature);
+        if (constraints.maxWidth >= 760) {
+          return _ProductTap(
+            onTap: onTap,
+            borderRadius: theme.radius,
+            child: Container(
+              height: 360,
+              clipBehavior: Clip.antiAlias,
+              decoration: theme.cardDecoration(),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 3, child: _fillImage(_leadImage(feature), theme)),
+                  Expanded(
+                    flex: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'FEATURED',
+                            style: theme.body(false, size: 11).copyWith(
+                                  color: theme.primary,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 2,
+                                ),
+                          ),
+                          const SizedBox(height: 12),
+                          _copy(context, feature, theme, false, showAddToCart, cart, stacked: true, titleSize: 28),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return _ProductTap(
+          onTap: onTap,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(theme.radius),
+            child: AspectRatio(
+              aspectRatio: compact ? 1.35 : 1.7,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _fillImage(_leadImage(feature), theme),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Colors.black87],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: compact ? 12 : 16,
+                    right: compact ? 12 : 16,
+                    bottom: compact ? 12 : 16,
+                    child: _overlayCopy(context, feature, theme, compact, showAddToCart, cart, light: true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _OverlayGallery extends StatelessWidget {
@@ -824,6 +1058,65 @@ class _OverlayGallery extends StatelessWidget {
               ),
             );
           },
+        );
+      },
+    );
+  }
+
+  Widget buildSliver() {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.crossAxisExtent >= 1100
+            ? 4
+            : constraints.crossAxisExtent >= 760
+                ? 3
+                : 2;
+        return SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: compact ? 10 : 14,
+            mainAxisSpacing: compact ? 10 : 14,
+            childAspectRatio: compact ? 0.78 : 0.86,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final item = items[index];
+              return _ProductTap(
+                onTap: onProductTap == null ? null : () => onProductTap!(item),
+                borderRadius: theme.radius,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(theme.radius),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _fillImage(_leadImage(item), theme),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.transparent, Color(0xCC111827)],
+                            stops: [0.45, 1],
+                          ),
+                        ),
+                      ),
+                      if (catalogIsBestSeller(item))
+                        Positioned(top: 8, left: 8, child: _Badge(label: 'Best seller', theme: theme, compact: compact)),
+                      Positioned(
+                        left: 10,
+                        right: 10,
+                        bottom: 10,
+                        child: _overlayCopy(context, item, theme, compact, showAddToCart, cart, light: true),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+            childCount: items.length,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
         );
       },
     );
@@ -905,6 +1198,74 @@ class _LookbookStack extends StatelessWidget {
                 ),
             ],
           ],
+        );
+      },
+    );
+  }
+
+  Widget buildSliver() {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.crossAxisExtent >= 1100
+            ? 3
+            : constraints.crossAxisExtent >= 700
+                ? 2
+                : 1;
+        final gap = compact ? 14.0 : 18.0;
+        final rowCount = (items.length / columns).ceil();
+        Widget card(Map<String, dynamic> item) => _ProductTap(
+              onTap: onProductTap == null ? null : () => onProductTap!(item),
+              borderRadius: theme.radius,
+              child: DecoratedBox(
+                decoration: theme.cardDecoration(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(theme.radius)),
+                      child: AspectRatio(
+                        aspectRatio: compact ? 1.25 : 1.3,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            _fillImage(_leadImage(item), theme),
+                            if (catalogIsBestSeller(item))
+                              Positioned(top: 12, left: 12, child: _Badge(label: 'Best seller', theme: theme, compact: compact)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(compact ? 14 : 18),
+                      child: _copy(context, item, theme, compact, showAddToCart, cart, stacked: false, titleSize: compact ? 16 : 18),
+                    ),
+                  ],
+                ),
+              ),
+            );
+        return SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, row) {
+              final i = row * columns;
+              return Padding(
+                padding: EdgeInsets.only(top: row == 0 ? 0 : gap),
+                child: columns == 1
+                    ? card(items[i])
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var c = 0; c < columns; c++) ...[
+                            if (c > 0) SizedBox(width: gap),
+                            Expanded(child: i + c < items.length ? card(items[i + c]) : const SizedBox.shrink()),
+                          ],
+                        ],
+                      ),
+              );
+            },
+            childCount: rowCount,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
         );
       },
     );
@@ -1027,6 +1388,75 @@ class _MeasuredGrid extends StatelessWidget {
               ),
             );
           },
+        );
+      },
+    );
+  }
+
+  Widget buildSliver() {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final gap = compact ? 10.0 : 14.0;
+        final columns = constraints.crossAxisExtent >= 980
+            ? 4
+            : constraints.crossAxisExtent >= 680
+                ? 3
+                : 2;
+        final cellWidth = (constraints.crossAxisExtent - gap * (columns - 1)) / columns;
+        final imageHeight = cellWidth / imageAspect;
+        final cellHeight = imageHeight + textBlock;
+        final aspect = cellWidth / cellHeight;
+        return SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: gap,
+            childAspectRatio: aspect,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final item = items[index];
+              return _ProductTap(
+                onTap: onProductTap == null ? null : () => onProductTap!(item),
+                borderRadius: theme.radius,
+                child: DecoratedBox(
+                  decoration: theme.cardDecoration(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(theme.radius)),
+                        child: AspectRatio(
+                          aspectRatio: imageAspect,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              _fillImage(_leadImage(item), theme),
+                              if (catalogIsBestSeller(item))
+                                Positioned(
+                                  top: 8,
+                                  left: 8,
+                                  child: _Badge(label: 'Best seller', theme: theme, compact: compact),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.all(compact ? 8 : 10),
+                          child: _copy(context, item, theme, compact, showAddToCart, cart, stacked: false, pinPrice: true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+            childCount: items.length,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
         );
       },
     );

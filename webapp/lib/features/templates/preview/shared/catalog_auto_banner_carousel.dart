@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:webapp/core/runtime/preview_performance.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_avatar.dart';
 import 'package:webapp/features/templates/preview/layout_theme.dart';
+import 'package:webapp/features/templates/preview/shared/site_banner_layout.dart';
 import 'package:webapp/features/templates/preview/shared/site_image.dart';
 
 /// Horizontally paging banners with auto-advance (ecommerce / restaurant previews).
@@ -76,19 +77,6 @@ class _CatalogAutoBannerCarouselState extends State<CatalogAutoBannerCarousel> {
     }
 
     final variant = widget.theme.variant;
-    final height = switch (variant) {
-      2 => widget.compact ? 176.0 : 228.0,
-      3 => widget.compact ? 168.0 : 214.0,
-      4 => widget.compact ? 190.0 : 248.0,
-      5 => widget.compact ? 160.0 : 208.0,
-      6 => widget.compact ? 164.0 : 210.0,
-      7 => widget.compact ? 210.0 : 268.0,
-      8 => widget.compact ? 188.0 : 236.0,
-      9 => widget.compact ? 156.0 : 196.0,
-      10 => widget.compact ? 176.0 : 224.0,
-      11 => widget.compact ? 200.0 : 252.0,
-      _ => widget.compact ? 148.0 : 188.0,
-    };
     final pad = switch (variant) {
       2 || 4 || 7 || 11 => EdgeInsets.zero,
       5 => EdgeInsets.all(widget.compact ? 18 : 24),
@@ -102,8 +90,8 @@ class _CatalogAutoBannerCarouselState extends State<CatalogAutoBannerCarousel> {
       padding: pad,
       child: Column(
         children: [
-          SizedBox(
-            height: height,
+          AspectRatio(
+            aspectRatio: SiteBannerLayout.aspectRatio,
             child: PageView.builder(
               controller: _pageController,
               itemCount: banners.length,
@@ -140,12 +128,10 @@ class _CatalogAutoBannerCarouselState extends State<CatalogAutoBannerCarousel> {
   }
 
   Widget _staticBanner(Map<String, dynamic> banner) {
-    final height = widget.compact ? 160.0 : 200.0;
     return Padding(
       padding: widget.theme.pad(widget.compact),
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
+      child: AspectRatio(
+        aspectRatio: SiteBannerLayout.aspectRatio,
         child: _BannerSlide(banner: banner, theme: widget.theme),
       ),
     );

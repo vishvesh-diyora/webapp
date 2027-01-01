@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webapp/core/services/image_asset_service.dart';
 import 'package:webapp/features/dashboard/models/portfolio_content.dart';
+import 'package:webapp/features/templates/preview/shared/site_banner_layout.dart';
 
 enum ProfileImageShape { circle, square, banner }
 
@@ -11,7 +12,6 @@ class PortfolioProfileImage extends StatelessWidget {
     required this.profile,
     this.shape = ProfileImageShape.circle,
     this.size = 100,
-    this.bannerHeight = 220,
     this.grayscale = false,
     this.borderRadius = 0,
     this.fit = BoxFit.cover,
@@ -21,7 +21,6 @@ class PortfolioProfileImage extends StatelessWidget {
   final PortfolioProfile profile;
   final ProfileImageShape shape;
   final double size;
-  final double bannerHeight;
   final bool grayscale;
   final double borderRadius;
   final BoxFit fit;
@@ -90,11 +89,17 @@ class PortfolioProfileImage extends StatelessWidget {
   }
 
   Widget _bannerPhoto(String path) {
-    return ImageAssetService.buildImage(
-      path: path,
-      width: double.infinity,
-      height: bannerHeight,
-      fit: fit,
+    return AspectRatio(
+      aspectRatio: SiteBannerLayout.aspectRatio,
+      child: Align(
+        alignment: alignment,
+        child: ImageAssetService.buildImage(
+          path: path,
+          width: double.infinity,
+          height: double.infinity,
+          fit: fit,
+        ),
+      ),
     );
   }
 }

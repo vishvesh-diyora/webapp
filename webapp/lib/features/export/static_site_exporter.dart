@@ -97,7 +97,7 @@ abstract final class StaticSiteExporter {
   <base href="./">
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="$title">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -106,6 +106,18 @@ abstract final class StaticSiteExporter {
   <link rel="icon" type="image/png" href="favicon.png"/>
   <title>$title</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: pan-x pan-y;
+      background: #f8fafc;
+    }
+  </style>
   ${ExportAdminWebFonts.htmlHeadLinks}
   $injection
 </head>
@@ -160,13 +172,9 @@ They are loaded from **Firebase Remote Config** when someone opens `/admin`.
 
 1. Go to https://console.firebase.google.com/
 2. **Add project** (any name).
-3. Open **Build → Remote Config** and click **Create configuration** (if prompted).
-
-## 2. Add a Web app (for public Firebase keys only)
-
-1. Project **Settings** (gear) → **Your apps** → **Web** (`</>`).
-2. Register the app (nickname e.g. `website-export`).
-3. Copy the `firebaseConfig` object fields into **`firebase-config.json`** on your site (same folder as `index.html`):
+3. Project **Settings** (gear) → **Your apps** → **Web** (`</>`).
+4. Register the app (nickname e.g. `website-export`).
+5. Copy the `firebaseConfig` object fields into **`firebase-config.json`** on your site (same folder as `index.html`):
 
 ```json
 {
@@ -181,7 +189,7 @@ They are loaded from **Firebase Remote Config** when someone opens `/admin`.
 
 These values are **public** (like any Firebase web app). They are **not** your admin password or GitHub token.
 
-## 3. Remote Config parameters (secrets live here)
+## 2. Remote Config parameters (secrets live here)
 
 In **Remote Config**, add these parameters (String), then **Publish**:
 
@@ -199,19 +207,7 @@ In **Remote Config**, add these parameters (String), then **Publish**:
 
 **To change admin login or GitHub later:** edit values in Firebase Console → Remote Config → Publish. No redeploy to Cloudflare required.
 
-## 4. Optional: `runtime-config.json` on Cloudflare
-
-Only non-secret hosting hints (included in export):
-
-```json
-{
-  "siteDataUrl": "site.json"
-}
-```
-
-Use a GitHub **raw** URL here if you prefer; Remote Config `site_data_url` overrides when Firebase is configured.
-
-## 5. GitHub repo for live content
+## 3. GitHub repo for live content
 
 1. Create a repo with `site.json` (copy from export) and empty `media/` folder (or let admin create files on first upload).
 2. Create a fine-grained token limited to that repository.
@@ -219,25 +215,12 @@ Use a GitHub **raw** URL here if you prefer; Remote Config `site_data_url` overr
 
 When you click **Save** in `/admin`, the site updates `site.json` and uploads images to `media/` via the GitHub API.
 
-## 6. Deploy to Cloudflare Pages
+## 4. Deploy to Cloudflare Pages
 
 1. Unzip the export and fill in **`firebase-config.json`** with your Firebase web app keys.
 2. Upload the **entire** folder to Cloudflare Pages.
 3. `_redirects` is included so `/admin` works.
 4. Open `https://your-domain.com/admin` and sign in with Remote Config credentials.
-
-## 7. Local test
-
-```bash
-python3 serve_local.py
-```
-
-(`serve_local.py` is in the export ZIP — it enables `/admin` routes. Plain `python3 -m http.server` returns 404 for `/admin`.)
-
-- Site: http://localhost:8080  
-- Admin: http://localhost:8080/admin (needs valid `firebase-config.json` + published Remote Config)
-
-**Local-only shortcut (not for production):** you may put `adminUsername` / `adminPassword` / `github` in `runtime-config.json` for testing without Firebase. Do **not** use that on Cloudflare.
 
 ## Security notes
 

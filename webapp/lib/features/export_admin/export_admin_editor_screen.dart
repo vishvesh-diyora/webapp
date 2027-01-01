@@ -3,11 +3,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 import 'package:webapp/core/domain/category_type.dart';
 import 'package:webapp/features/export_admin/export_admin_media_field.dart';
+import 'package:webapp/features/export_admin/export_admin_qr.dart';
 import 'package:webapp/features/export_admin/export_admin_reel_slot.dart';
 import 'package:webapp/core/social/social_platforms.dart';
 import 'package:webapp/features/export_admin/export_admin_ui.dart';
 import 'package:webapp/features/export_admin/export_github_service.dart';
 import 'package:webapp/features/export_admin/export_runtime_config.dart';
+import 'package:webapp/features/templates/preview/shared/catalog_product_utils.dart';
+import 'package:webapp/features/templates/preview/shared/site_banner_layout.dart';
 import 'package:webapp/features/templates/preview/shared/site_section_config.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 
@@ -55,6 +58,14 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
   void initState() {
     super.initState();
     _doc = widget.initialDocument;
+    if (_doc.blockByContentType(1) == null) {
+      _doc = _doc.copyWith(
+        data: [
+          const WebsiteContentBlock(seqId: 1, contentType: 1, contentData: {}),
+          ..._doc.data,
+        ],
+      );
+    }
     final links = _list(1, 'socialLinks');
     if (links.isEmpty) {
       final data = _block(1);
@@ -64,6 +75,7 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     if (_isCatalog) {
       final data = _block(1);
       data.putIfAbsent('currency', () => r'$');
+      data.putIfAbsent(kCatalogAddToCartEnabledKey, () => true);
       _doc = _doc.updateBlockContent(1, data);
     }
     if (_isProfileSite) {
@@ -107,8 +119,15 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     _setBlock(block, data);
   }
 
+  String get _qrSubtitle {
+    final text = (_block(1)[kExportAdminQrTextKey] as String? ?? '').trim();
+    if (text.isEmpty) return 'Add any text or link to generate a QR code';
+    return text.length > 42 ? '${text.substring(0, 42)}…' : text;
+  }
+
   List<_AdminSection> get _sections {
     final sections = <_AdminSection>[
+      _AdminSection('qr', 'QR code', Icons.qr_code_2_outlined, _qrSubtitle),
       const _AdminSection('profile', 'Profile', Icons.storefront_outlined, 'Logo, name, contact'),
       const _AdminSection('social', 'Social links', Icons.share_outlined, 'Instagram, Facebook, and more'),
     ];
@@ -253,7 +272,7 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
         leading: _sectionId == null
             ? null
             : IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: _back),
-        title: Text(_sectionId == null ? 'Content admin' : _sectionTitle(_sectionId!)),
+        title: Text(_sectionId == null ? 'Admin Panel' : _sectionTitle(_sectionId!)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: theme.dividerColor),
@@ -267,10 +286,37 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
           else
             Padding(
               padding: const EdgeInsets.only(right: 16),
-              child: FilledButton.icon(
-                onPressed: _save,
-                icon: const Icon(Icons.cloud_done_outlined, size: 18),
-                label: const Text('Save changes'),
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.32),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: FilledButton.icon(
+                    onPressed: _save,
+                    style: FilledButton.styleFrom(
+                      elevation: 2,
+                      shadowColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                      minimumSize: const Size(0, 42),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.cloud_done_outlined, size: 18),
+                    label: const Text('Save changes'),
+                  ),
+                ),
               ),
             ),
         ],
@@ -297,20 +343,23 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
         ExportAdminHomeHeader(
           siteName: name,
           categoryLabel: CategoryType.label(_doc.type),
-          sectionCount: sections.length,
+          sectionCount: sections.length + (_isCatalog ? 1 : 0),
         ),
-        for (final section in sections)
+        for (final section in sections) ...[
           ExportAdminHomeTile(
             icon: section.icon,
             title: section.title,
             subtitle: section.subtitle,
             onTap: () => _openSection(section.id),
           ),
+          if (_isCatalog && section.id == 'items') _addToCartSwitchRow(),
+        ],
       ],
     );
   }
 
   Widget _sectionBody(bool wide) {
+    if (_sectionId == 'qr') return _qrForm();
     if (_sectionId == 'profile') return _profileForm();
     if (_sectionId == 'section_settings') return _sectionSettingsForm();
     if (_sectionId == 'contact_form') return _contactFormSettings();
@@ -354,7 +403,7 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
 
   Widget _sectionList() {
     final id = _sectionId!;
-    if (id == 'section_settings' || id == 'contact_form' || id == 'footer_form') {
+    if (id == 'qr' || id == 'section_settings' || id == 'contact_form' || id == 'footer_form') {
       return const SizedBox.shrink();
     }
     if (id == 'social') return _socialList();
@@ -434,9 +483,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
           },
         ),
         const SizedBox(height: 12),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'URL'),
-          controller: TextEditingController(text: item['url'] as String? ?? ''),
+          value: item['url'] as String? ?? '',
           onChanged: (v) {
             item['url'] = v;
             links[index] = item;
@@ -486,7 +535,7 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
       children: [
         ExportAdminEditableImage(
           imageUrl: banners[index]['image'] as String?,
-          height: 140,
+          aspectRatio: SiteBannerLayout.aspectRatio,
           onChange: () => _pickAndUploadImage((url) {
             banners[index]['image'] = url;
             _writeList(1, 'banners', banners);
@@ -542,9 +591,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
             _writeList(2, 'categories', cats);
           }),
         ),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'Name'),
-          controller: TextEditingController(text: cats[index]['name'] as String? ?? ''),
+          value: cats[index]['name'] as String? ?? '',
           onChanged: (v) {
             cats[index]['name'] = v;
             _writeList(2, 'categories', cats);
@@ -625,9 +674,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
 
     return _formPad(
       children: [
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'Name'),
-          controller: TextEditingController(text: item['name'] as String? ?? ''),
+          value: item['name'] as String? ?? '',
           onChanged: (v) {
             item['name'] = v;
             commit();
@@ -694,19 +743,19 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
           },
         ),
         const SizedBox(height: 10),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'Price'),
-          controller: TextEditingController(text: '${item['price'] ?? ''}'),
+          value: '${item['price'] ?? ''}',
           onChanged: (v) {
             item['price'] = num.tryParse(v) ?? v;
             commit();
           },
         ),
         const SizedBox(height: 10),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'Description'),
           maxLines: 2,
-          controller: TextEditingController(text: item['description'] as String? ?? ''),
+          value: item['description'] as String? ?? '',
           onChanged: (v) {
             item['description'] = v;
             commit();
@@ -809,11 +858,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
             ),
             Padding(
               padding: const EdgeInsets.only(left: 4, right: 4, bottom: 12),
-              child: TextField(
+              child: ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, 'Section title'),
-                controller: TextEditingController(
-                  text: SiteSectionConfig.title(sections, key, _label(key)),
-                ),
+                value: SiteSectionConfig.title(sections, key, _label(key)),
                 onChanged: (v) {
                   final row = Map<String, dynamic>.from(sections[key] as Map? ?? {});
                   row['title'] = v;
@@ -836,11 +883,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
           ),
         ],
         const SizedBox(height: 8),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'List block (1, 2, or 3)'),
-          controller: TextEditingController(
-            text: '${(sections[SiteSectionConfig.offerings] as Map?)?['listBlock'] ?? 2}',
-          ),
+          value: '${(sections[SiteSectionConfig.offerings] as Map?)?['listBlock'] ?? 2}',
           keyboardType: TextInputType.number,
           onChanged: (v) {
             final row = Map<String, dynamic>.from(sections[SiteSectionConfig.offerings] as Map? ?? {});
@@ -852,11 +897,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
           },
         ),
         const SizedBox(height: 10),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'List key (e.g. services, skills, products)'),
-          controller: TextEditingController(
-            text: (sections[SiteSectionConfig.offerings] as Map?)?['listKey'] as String? ?? 'services',
-          ),
+          value: (sections[SiteSectionConfig.offerings] as Map?)?['listKey'] as String? ?? 'services',
           onChanged: (v) {
             final row = Map<String, dynamic>.from(sections[SiteSectionConfig.offerings] as Map? ?? {});
             row['listKey'] = v.trim();
@@ -882,25 +925,23 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'Submit button label'),
-          controller: TextEditingController(text: form['submitLabel'] as String? ?? 'Send via WhatsApp'),
+          value: form['submitLabel'] as String? ?? 'Send via WhatsApp',
           onChanged: (v) {
             form['submitLabel'] = v;
             commit();
           },
         ),
         const SizedBox(height: 12),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(
             context,
             'WhatsApp message template',
           ),
           maxLines: 6,
-          controller: TextEditingController(
-            text: form['messageTemplate'] as String? ??
-                'Name: {{name}}\nPhone: {{phone}}\nEmail: {{email}}\n\n{{message}}',
-          ),
+          value: form['messageTemplate'] as String? ??
+              'Name: {{name}}\nPhone: {{phone}}\nEmail: {{email}}\n\n{{message}}',
           onChanged: (v) {
             form['messageTemplate'] = v;
             commit();
@@ -927,20 +968,20 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'Footer body'),
           maxLines: 3,
-          controller: TextEditingController(text: footer['body'] as String? ?? ''),
+          value: footer['body'] as String? ?? '',
           onChanged: (v) {
             footer['body'] = v;
             commit();
           },
         ),
         const SizedBox(height: 12),
-        TextField(
+        ExportAdminTextField(
           decoration: exportAdminInputDecoration(context, 'Footer note (optional)'),
           maxLines: 2,
-          controller: TextEditingController(text: footer['note'] as String? ?? ''),
+          value: footer['note'] as String? ?? '',
           onChanged: (v) {
             footer['note'] = v;
             commit();
@@ -991,9 +1032,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
           else if (_fieldIsText(items, field))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: TextField(
+              child: ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, _label(field)),
-                controller: TextEditingController(text: '${item[field] ?? ''}'),
+                value: '${item[field] ?? ''}',
                 onChanged: (v) {
                   final sample = items.map((e) => e[field]).firstWhere((value) => value != null, orElse: () => '');
                   item[field] = sample is num ? (num.tryParse(v) ?? v) : v;
@@ -1028,6 +1069,38 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
     return false;
   }
 
+  Widget _qrForm() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      children: [
+        ExportAdminQrForm(
+          key: const ValueKey('export-admin-qr'),
+          initialText: _block(1)[kExportAdminQrTextKey] as String? ?? '',
+          onChanged: (value) {
+            final next = _block(1);
+            next[kExportAdminQrTextKey] = value;
+            _setBlock(1, next);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _addToCartSwitchRow() {
+    final enabled = catalogAddToCartEnabled(_block(1));
+    return ExportAdminHomeSwitchRow(
+      icon: Icons.add_shopping_cart_outlined,
+      title: 'Add to cart',
+      subtitle: enabled ? 'Shown on lists and detail pages' : 'Hidden on your live site',
+      value: enabled,
+      onChanged: (on) {
+        final next = _block(1);
+        next[kCatalogAddToCartEnabledKey] = on;
+        _setBlock(1, next);
+      },
+    );
+  }
+
   Widget _profileForm() {
     final p = _block(1);
     final name = p[_titleKey] as String? ?? _doc.name;
@@ -1056,9 +1129,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: TextField(
+              child: ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, 'Name'),
-                controller: TextEditingController(text: name),
+                value: name,
                 onChanged: (v) {
                   final next = _block(1);
                   next[_titleKey] = v;
@@ -1070,9 +1143,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
           ],
         ),
               const SizedBox(height: 14),
-              TextField(
+              ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, 'Tagline'),
-                controller: TextEditingController(text: p['tagline'] as String? ?? ''),
+                value: p['tagline'] as String? ?? '',
                 onChanged: (v) {
                   final next = _block(1);
                   next['tagline'] = v;
@@ -1080,9 +1153,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
                 },
               ),
               const SizedBox(height: 14),
-              TextField(
+              ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, 'Phone'),
-                controller: TextEditingController(text: p['phone'] as String? ?? ''),
+                value: p['phone'] as String? ?? '',
                 onChanged: (v) {
                   final next = _block(1);
                   next['phone'] = v;
@@ -1090,9 +1163,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
                 },
               ),
               const SizedBox(height: 14),
-              TextField(
+              ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, 'Email'),
-                controller: TextEditingController(text: p['email'] as String? ?? ''),
+                value: p['email'] as String? ?? '',
                 onChanged: (v) {
                   final next = _block(1);
                   next['email'] = v;
@@ -1100,9 +1173,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
                 },
               ),
               const SizedBox(height: 14),
-              TextField(
+              ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, 'Address'),
-                controller: TextEditingController(text: p['address'] as String? ?? ''),
+                value: p['address'] as String? ?? '',
                 onChanged: (v) {
                   final next = _block(1);
                   next['address'] = v;
@@ -1110,9 +1183,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
                 },
               ),
               const SizedBox(height: 14),
-              TextField(
+              ExportAdminTextField(
                 decoration: exportAdminInputDecoration(context, 'WhatsApp'),
-                controller: TextEditingController(text: p['whatsapp'] as String? ?? ''),
+                value: p['whatsapp'] as String? ?? '',
                 onChanged: (v) {
                   final next = _block(1);
                   next['whatsapp'] = v;
@@ -1121,9 +1194,9 @@ class _ExportAdminEditorScreenState extends State<ExportAdminEditorScreen> {
               ),
               if (_isCatalog) ...[
                 const SizedBox(height: 14),
-                TextField(
+                ExportAdminTextField(
                   decoration: exportAdminInputDecoration(context, 'Currency symbol'),
-                  controller: TextEditingController(text: p['currency'] as String? ?? r'$'),
+                  value: p['currency'] as String? ?? r'$',
                   onChanged: (v) {
                     final next = _block(1);
                     next['currency'] = v;
