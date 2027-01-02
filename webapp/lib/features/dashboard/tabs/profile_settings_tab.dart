@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webapp/core/constants/app_constants.dart';
+import 'package:webapp/features/dashboard/dashboard_content_insets.dart';
+import 'package:webapp/features/dashboard/widgets/dashboard_page_header.dart';
 import 'package:webapp/core/utils/snackbar_utils.dart';
 
 /// Profile tab: legal links and app info (no sign-in).
@@ -20,21 +22,16 @@ class ProfileSettingsTab extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          AppConstants.dashboardHorizontalGutter,
+          20,
+          AppConstants.dashboardHorizontalGutter,
+          DashboardContentInsets.scrollBottomClearance(context),
+        ),
         children: [
-          Text(
-            'Profile',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
-                ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Your sites are saved on this device.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF64748B),
-                ),
+          const DashboardPageHeader(
+            title: 'Settings',
+            subtitle: 'Legal links and app info — no account sign-in.',
           ),
           const SizedBox(height: 24),
           _SettingsSection(

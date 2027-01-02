@@ -5,6 +5,7 @@ import 'package:webapp/features/dashboard/data/category_templates_data.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 import 'package:webapp/features/dashboard/screens/category_detail_screen.dart';
 import 'package:webapp/features/dashboard/widgets/dashboard_page_header.dart';
+import 'package:webapp/features/dashboard/dashboard_content_insets.dart';
 import 'package:webapp/features/templates/preview/shared/site_banner_layout.dart';
 
 class HomeConfiguratorTab extends StatefulWidget {
@@ -51,35 +52,30 @@ class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
     _CategoryData(
       type: CategoryType.ecommerce,
       title: 'Ecommerce Or Shopping',
-      price: 'Free',
       gradient: [Color(0xFF10B981), Color(0xFF34D399)],
       icon: Icons.shopping_bag_outlined,
     ),
     _CategoryData(
       type: CategoryType.restaurantMenu,
       title: 'Restaurant Menu',
-      price: 'Free',
       gradient: [Color(0xFFF59E0B), Color(0xFFFBBF24)],
       icon: Icons.restaurant_menu,
     ),
     _CategoryData(
       type: CategoryType.businessProfile,
       title: 'Business Profile',
-      price: 'Free',
       gradient: [Color(0xFF0EA5E9), Color(0xFF38BDF8)],
       icon: Icons.business_center_outlined,
     ),
     _CategoryData(
       type: CategoryType.portfolio,
       title: 'Portfolio',
-      price: 'Free',
       gradient: [Color(0xFF6366F1), Color(0xFF818CF8)],
       icon: Icons.work_outline_rounded,
     ),
     _CategoryData(
       type: CategoryType.giftReveal,
       title: 'Gift Reveal',
-      price: 'Free',
       gradient: [Color(0xFFEC4899), Color(0xFFF472B6)],
       icon: Icons.card_giftcard_outlined,
     ),
@@ -203,7 +199,7 @@ class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
         AppConstants.dashboardHorizontalGutter,
         0,
         AppConstants.dashboardHorizontalGutter,
-        24,
+        DashboardContentInsets.scrollBottomClearance(context),
       ),
       sliver: SliverList(delegate: SliverChildListDelegate(children)),
     );
@@ -475,14 +471,12 @@ class _CategoryData {
   const _CategoryData({
     required this.type,
     required this.title,
-    required this.price,
     required this.gradient,
     required this.icon,
   });
 
   final int type;
   final String title;
-  final String price;
   final List<Color> gradient;
   final IconData icon;
 
@@ -579,29 +573,7 @@ class _CategoryListTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        data.price,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11,
-                          color: Color(0xFF059669),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Icon(Icons.arrow_forward_rounded, color: Color(0xFF94A3B8), size: 20),
-                  ],
-                ),
+                const Icon(Icons.arrow_forward_rounded, color: Color(0xFF94A3B8), size: 22),
               ],
             ),
           ),

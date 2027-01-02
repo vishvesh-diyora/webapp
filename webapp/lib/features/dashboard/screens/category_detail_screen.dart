@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:webapp/core/domain/category_type.dart';
 import 'package:webapp/features/dashboard/data/category_templates_data.dart';
 import 'package:webapp/features/dashboard/widgets/category_template_preview_content.dart';
@@ -9,9 +8,7 @@ import 'package:webapp/features/dashboard/widgets/template_selection_panel.dart'
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 import 'package:webapp/features/export/export_document_resolver.dart';
 import 'package:webapp/features/export/static_site_exporter.dart';
-import 'package:webapp/features/website/domain/repositories/website_repository.dart';
 import 'package:webapp/features/dashboard/screens/template_fullscreen_preview_screen.dart';
-import 'package:webapp/features/website/presentation/bloc/my_websites_bloc.dart';
 
 enum _PreviewMode { mobile, tablet, web }
 
@@ -67,33 +64,27 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     });
   }
 
-  Future<void> _saveSelectedTemplate() async {
+  Future<void> _downloadSelectedTemplate() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
     try {
-      final repository = context.read<WebsiteRepository>();
-      final toSave = ExportDocumentResolver.ensureFullContent(
+      final document = ExportDocumentResolver.ensureFullContent(
         _selectedDocument.copyWith(updatedAt: DateTime.now()),
       );
-      await repository.saveWebsite(toSave);
-      String? exportNote;
-      try {
-        final path = await StaticSiteExporter.exportAndDownload(toSave);
-        exportNote =
-            'Website ZIP ready ($path). Upload the whole folder to your host.';
-      } catch (_) {
-        exportNote = 'Saved locally; could not download static site ZIP.';
-      }
+      final path = await StaticSiteExporter.exportAndDownload(document);
       if (!mounted) return;
-      context.read<MyWebsitesBloc>().add(const MyWebsitesRequested());
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Saved to My Websites. $exportNote')),
+        SnackBar(
+          content: Text(
+            'Website ZIP ready ($path). Upload the whole folder to your host.',
+          ),
+        ),
       );
       Navigator.of(context).pop();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save: $error')),
+        SnackBar(content: Text('Could not download: $error')),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -185,7 +176,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             padding: const EdgeInsets.only(right: 12),
             child: _GradientSaveButton(
               isLoading: _isSaving,
-              onTap: _saveSelectedTemplate,
+              onTap: _downloadSelectedTemplate,
             ),
           ),
         ],
@@ -504,7 +495,7 @@ class _GradientSaveButton extends StatelessWidget {
                   )
                 else ...[
                   const Text(
-                    'Save',
+                    'Download',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -513,7 +504,7 @@ class _GradientSaveButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   const Icon(
-                    Icons.check_rounded,
+                    Icons.download_rounded,
                     color: Colors.white,
                     size: 18,
                   ),

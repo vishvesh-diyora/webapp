@@ -13,13 +13,16 @@ class DashboardBottomNav extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final int itemCount;
 
-  static const _barHeight = 56.0;
+  static const _barColor = Color(0xFF1C1C1E);
+  static const _inactiveIcon = Color(0xFF8E8E93);
+  static const _activeForeground = Color(0xFF1C1C1E);
+  static const _animDuration = Duration(milliseconds: 300);
 
   static const _items = [
     _NavItemData(
-      label: 'Create',
-      icon: Icons.brush_outlined,
-      selectedIcon: Icons.brush_rounded,
+      label: 'Home',
+      icon: Icons.auto_awesome_mosaic_outlined,
+      selectedIcon: Icons.auto_awesome_mosaic_rounded,
     ),
     _NavItemData(
       label: 'Sites',
@@ -27,85 +30,47 @@ class DashboardBottomNav extends StatelessWidget {
       selectedIcon: Icons.language_rounded,
     ),
     _NavItemData(
-      label: 'Profile',
-      icon: Icons.account_circle_outlined,
-      selectedIcon: Icons.account_circle_rounded,
+      label: 'Settings',
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings_rounded,
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final count = itemCount.clamp(1, _items.length);
-    final alignmentX = count <= 1 ? 0.0 : -1.0 + (2.0 * currentIndex / (count - 1));
-
     final horizontal = DashboardContentInsets.pageHorizontal(context);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(horizontal.left, 6, horizontal.right, 8),
+      padding: EdgeInsets.fromLTRB(horizontal.left, 0, horizontal.right, 12),
       child: SizedBox(
-        width: double.infinity,
-        child: DecoratedBox(
+        height: 62,
+        child: Container(
+          padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: const Color(0xFFFCFDFF).withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            color: _barColor,
+            borderRadius: BorderRadius.circular(40),
             boxShadow: [
               BoxShadow(
-                color: colorScheme.primary.withValues(alpha: 0.12),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: SizedBox(
-              height: _barHeight,
-              width: double.infinity,
-              child: Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  AnimatedAlign(
-                    duration: const Duration(milliseconds: 320),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment(alignmentX, 0),
-                    widthFactor: 1 / count,
-                    heightFactor: 1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            colorScheme.primary.withValues(alpha: 0.14),
-                            colorScheme.primary.withValues(alpha: 0.08),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: colorScheme.primary.withValues(alpha: 0.12),
-                        ),
-                      ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(35),
+            child: Row(
+              children: [
+                for (var i = 0; i < count; i++)
+                  Expanded(
+                    child: _NavSlot(
+                      data: _items[i],
+                      selected: currentIndex == i,
+                      onTap: () => onSelected(i),
                     ),
                   ),
-                  Row(
-                    children: [
-                      for (var i = 0; i < count; i++)
-                        Expanded(
-                          child: _NavTile(
-                            data: _items[i],
-                            selected: currentIndex == i,
-                            onTap: () => onSelected(i),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
@@ -126,8 +91,8 @@ class _NavItemData {
   final IconData selectedIcon;
 }
 
-class _NavTile extends StatelessWidget {
-  const _NavTile({
+class _NavSlot extends StatelessWidget {
+  const _NavSlot({
     required this.data,
     required this.selected,
     required this.onTap,
@@ -139,43 +104,62 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final activeColor = colorScheme.primary;
-    final inactiveColor = const Color(0xFF94A3B8);
-    final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontSize: 11,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          color: selected ? activeColor : inactiveColor,
-          letterSpacing: 0.1,
-        );
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        splashColor: activeColor.withValues(alpha: 0.08),
-        highlightColor: activeColor.withValues(alpha: 0.05),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                selected ? data.selectedIcon : data.icon,
-                size: 22,
-                color: selected ? activeColor : inactiveColor,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                data.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: labelStyle,
-              ),
-            ],
+        splashColor: Colors.white.withValues(alpha: 0.08),
+        highlightColor: Colors.white.withValues(alpha: 0.05),
+        child: AnimatedContainer(
+          duration: DashboardBottomNav._animDuration,
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          height: 48,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(26),
           ),
+          alignment: Alignment.center,
+          child: selected ? _selectedContent() : _inactiveIcon(),
+        ),
+      ),
+    );
+  }
+
+  Widget _inactiveIcon() {
+    return Icon(
+      data.icon,
+      size: 22,
+      color: DashboardBottomNav._inactiveIcon,
+    );
+  }
+
+  Widget _selectedContent() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              data.selectedIcon,
+              size: 20,
+              color: DashboardBottomNav._activeForeground,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              data.label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: DashboardBottomNav._activeForeground,
+                letterSpacing: -0.15,
+                height: 1,
+              ),
+            ),
+          ],
         ),
       ),
     );

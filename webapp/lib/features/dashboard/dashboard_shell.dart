@@ -54,10 +54,12 @@ class _DashboardShellState extends State<DashboardShell> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8FAFF),
+          extendBody: true,
           body: Align(
             alignment: Alignment.topCenter,
             child: SizedBox(
               width: maxWidth,
+              height: constraints.maxHeight,
               child: DashboardAmbientBackground(
                 child: PageView(
                   controller: _pageController,

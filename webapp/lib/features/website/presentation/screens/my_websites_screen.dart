@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:webapp/core/constants/app_constants.dart';
 import 'package:webapp/core/domain/category_type.dart';
+import 'package:webapp/features/dashboard/dashboard_content_insets.dart';
 import 'package:webapp/features/dashboard/widgets/dashboard_page_header.dart';
 import 'package:webapp/features/website/domain/entities/hosted_site_link.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
@@ -17,96 +18,98 @@ class MyWebsitesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<MyWebsitesBloc, MyWebsitesState>(
       builder: (context, state) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SafeArea(
-              bottom: false,
-              child: _SitesAppBar(
-                onAddPressed: () => _showAddWebsiteSheet(context),
-              ),
+        final gutter = AppConstants.dashboardHorizontalGutter;
+
+        return SafeArea(
+          child: RefreshIndicator(
+            color: Theme.of(context).colorScheme.primary,
+            onRefresh: () async {
+              context.read<MyWebsitesBloc>().add(const MyWebsitesRequested());
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(gutter, 20, gutter, 4),
+                    child: DashboardPageHeader(
+                      title: 'Sites',
+                      subtitle: _headerSubtitle(state),
+                      trailing: _AddWebsiteTextButton(
+                        onPressed: () => _showAddWebsiteSheet(context),
+                      ),
+                    ),
+                  ),
+                ),
+                ..._contentSlivers(context, state),
+              ],
             ),
-            Expanded(
-              child: RefreshIndicator(
-                color: Theme.of(context).colorScheme.primary,
-                onRefresh: () async {
-                  context.read<MyWebsitesBloc>().add(const MyWebsitesRequested());
-                },
-                child: _buildBody(context, state),
-              ),
-            ),
-          ],
+          ),
         );
       },
     );
   }
 
-  Widget _buildBody(BuildContext context, MyWebsitesState state) {
+  static String _headerSubtitle(MyWebsitesState state) {
+    if (state is MyWebsitesReady) {
+      if (state.hostedSites.isEmpty && state.websites.isEmpty) {
+        return 'Add a live URL to preview your site or open its admin panel.';
+      }
+      return _subtitle(state);
+    }
+    if (state is MyWebsitesFailure) {
+      return 'Could not load your saved sites.';
+    }
+    return 'Saved live sites on this device.';
+  }
+
+  List<Widget> _contentSlivers(BuildContext context, MyWebsitesState state) {
     final gutter = AppConstants.dashboardHorizontalGutter;
 
     if (state is MyWebsitesLoading) {
-      return ListView(
-        children: const [
-          SizedBox(
+      return const [
+        SliverToBoxAdapter(
+          child: SizedBox(
             height: 220,
             child: Center(child: CircularProgressIndicator()),
           ),
-        ],
-      );
+        ),
+      ];
     }
     if (state is MyWebsitesFailure) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight,
-                minWidth: constraints.maxWidth,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(state.message, textAlign: TextAlign.center),
-              ),
-            ),
-          );
-        },
-      );
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(state.message, textAlign: TextAlign.center),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.only(
+            bottom: DashboardContentInsets.scrollBottomClearance(context),
+          ),
+          sliver: const SliverToBoxAdapter(child: SizedBox.shrink()),
+        ),
+      ];
     }
     if (state is MyWebsitesReady) {
       final hasProjects = state.websites.isNotEmpty;
       final hasHosted = state.hostedSites.isNotEmpty;
 
       if (!hasProjects && !hasHosted) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: SizedBox(
-                height: constraints.maxHeight,
-                width: constraints.maxWidth,
-                child: const Center(child: _EmptyWebsitesPlaceholder()),
-              ),
-            );
-          },
-        );
+        return [
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: _EmptyWebsitesPlaceholder()),
+          ),
+        ];
       }
 
-      return CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 16),
-              child: DashboardPageHeader(
-                title: 'My Sites',
-                subtitle: _subtitle(state),
-              ),
-            ),
-          ),
+      return [
           if (hasHosted) ...[
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 10),
+                padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 10),
                 child: Text(
                   'LIVE WEBSITES',
                   style: TextStyle(
@@ -123,7 +126,7 @@ class MyWebsitesScreen extends StatelessWidget {
                 gutter,
                 0,
                 gutter,
-                hasProjects ? 8 : 24,
+                hasProjects ? 8 : DashboardContentInsets.scrollBottomClearance(context),
               ),
               sliver: SliverList.separated(
                 itemCount: state.hostedSites.length,
@@ -149,7 +152,12 @@ class MyWebsitesScreen extends StatelessWidget {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
+              padding: EdgeInsets.fromLTRB(
+                gutter,
+                0,
+                gutter,
+                DashboardContentInsets.scrollBottomClearance(context),
+              ),
               sliver: SliverList.separated(
                 itemCount: state.websites.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -158,10 +166,9 @@ class MyWebsitesScreen extends StatelessWidget {
               ),
             ),
           ],
-        ],
-      );
+        ];
     }
-    return const SizedBox.shrink();
+    return const [SliverToBoxAdapter(child: SizedBox.shrink())];
   }
 
   static String _subtitle(MyWebsitesReady state) {
@@ -318,37 +325,6 @@ class MyWebsitesScreen extends StatelessWidget {
     }
     context.read<MyWebsitesBloc>().add(HostedSiteAdded(url: url));
     Navigator.pop(context);
-  }
-}
-
-class _SitesAppBar extends StatelessWidget {
-  const _SitesAppBar({required this.onAddPressed});
-
-  final VoidCallback onAddPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppConstants.dashboardHorizontalGutter,
-        4,
-        AppConstants.dashboardHorizontalGutter,
-        8,
-      ),
-      child: Row(
-        children: [
-          Text(
-            'Sites',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
-                ),
-          ),
-          const Spacer(),
-          _AddWebsiteTextButton(onPressed: onAddPressed),
-        ],
-      ),
-    );
   }
 }
 
@@ -629,7 +605,7 @@ class _EmptyWebsitesPlaceholder extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
             child: Text(
-              'Create your first site from the Create tab, then it will show up here.',
+              'Create your first site from the Home tab, then it will show up here.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: const Color(0xFF64748B),

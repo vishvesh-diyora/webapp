@@ -25,4 +25,10 @@ abstract final class DashboardContentInsets {
       right: column + media.padding.right + gutter,
     );
   }
+
+  /// Space below scroll content so it is not covered by the floating bottom nav.
+  static double scrollBottomClearance(BuildContext context) {
+    const navBlock = 86.0;
+    return navBlock + MediaQuery.paddingOf(context).bottom;
+  }
 }
