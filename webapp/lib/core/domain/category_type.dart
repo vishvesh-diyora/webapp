@@ -6,6 +6,12 @@ abstract final class CategoryType {
   static const int portfolio = 4;
   static const int giftReveal = 5;
 
+  static const String ecommerceHomeTitle = 'Ecommerce Or Shopping';
+  static const String restaurantHomeTitle = 'Cafe Or Restaurant';
+  static const String businessHomeTitle = 'Business Website';
+  static const String giftRevealHomeTitle = 'Surprise Or Couple';
+  static const String portfolioHomeTitle = 'Portfolio Or Personal';
+
   /// Home screen and picker order.
   static const List<int> all = [
     ecommerce,
@@ -16,21 +22,21 @@ abstract final class CategoryType {
   ];
 
   static String label(int type) => switch (type) {
-        portfolio => 'Portfolio',
-        businessProfile => 'Business Profile',
-        giftReveal => 'Gift Reveal',
-        restaurantMenu => 'Restaurant Menu',
-        ecommerce => 'Ecommerce Or Shopping',
+        portfolio => portfolioHomeTitle,
+        businessProfile => businessHomeTitle,
+        giftReveal => giftRevealHomeTitle,
+        restaurantMenu => restaurantHomeTitle,
+        ecommerce => ecommerceHomeTitle,
         _ => 'Website',
       };
 
   /// Title shown on the home category list and category detail app bar.
   static String homeTitle(int type) => switch (type) {
-        ecommerce => 'Ecommerce Or Shopping',
-        restaurantMenu => 'Restaurant Menu',
-        businessProfile => 'Business Profile',
-        portfolio => 'Portfolio',
-        giftReveal => 'Gift Reveal',
+        ecommerce => ecommerceHomeTitle,
+        restaurantMenu => restaurantHomeTitle,
+        businessProfile => businessHomeTitle,
+        portfolio => portfolioHomeTitle,
+        giftReveal => giftRevealHomeTitle,
         _ => label(type),
       };
 

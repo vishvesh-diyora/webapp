@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:webapp/core/domain/category_type.dart';
+import 'package:webapp/features/dashboard/dashboard_navigation.dart';
+import 'package:webapp/features/dashboard/widgets/gradient_pill_button.dart';
+import 'package:webapp/features/dashboard/widgets/full_width_gradient_button.dart';
+import 'package:webapp/features/dashboard/widgets/slide_push_route.dart';
+import 'package:webapp/features/website/domain/template_order_whatsapp.dart';
+import 'package:webapp/features/website/presentation/bloc/my_websites_bloc.dart';
 import 'package:webapp/features/dashboard/data/category_templates_data.dart';
 import 'package:webapp/features/dashboard/widgets/category_template_preview_content.dart';
 import 'package:webapp/features/dashboard/widgets/portfolio/portfolio_screen_background.dart';
@@ -10,10 +17,12 @@ import 'package:webapp/features/export/export_document_resolver.dart';
 import 'package:webapp/features/export/static_site_exporter.dart';
 import 'package:webapp/features/dashboard/screens/template_fullscreen_preview_screen.dart';
 
+part 'template_checkout_screen.part.dart';
+
 enum _PreviewMode { mobile, tablet, web }
 
-const _bottomSheetCollapsedHeight = 40.0;
-const _bottomSheetAnimationDuration = Duration(milliseconds: 300);
+/// “Choose Website Layout” panel — share of body height (portrait) / width (landscape).
+const _templateSelectorScreenFraction = 0.25;
 
 /// Category detail with device preview and responsive detail panel.
 class CategoryDetailScreen extends StatefulWidget {
@@ -62,6 +71,21 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         updatedAt: _selectedDocument.updatedAt,
       );
     });
+  }
+
+  void _openCheckout() {
+    final definition = _templateDefinitions
+        .where((t) => t.templateType == _selectedTemplateType)
+        .firstOrNull;
+    Navigator.of(context).push(
+      slidePushRoute<void>(
+        page: TemplateCheckoutScreen(
+          categoryType: widget.categoryType,
+          document: _selectedDocument,
+          templateName: definition?.name ?? _selectedDocument.name,
+        ),
+      ),
+    );
   }
 
   Future<void> _downloadSelectedTemplate() async {
@@ -173,10 +197,20 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: _GradientSaveButton(
+            padding: const EdgeInsets.only(right: 8),
+            child: GradientPillButton(
+              label: 'Download',
+              icon: Icons.download_rounded,
               isLoading: _isSaving,
               onTap: _downloadSelectedTemplate,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: GradientPillButton(
+              label: 'Next',
+              icon: Icons.arrow_forward_rounded,
+              onTap: _openCheckout,
             ),
           ),
         ],
@@ -209,9 +243,9 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
 
             return Row(
               children: [
-                Expanded(flex: 6, child: previewSection),
+                Expanded(flex: 3, child: previewSection),
                 Expanded(
-                  flex: 4,
+                  flex: 1,
                   child: _CategoryDetailPanel(
                     templateDefinitions: _templateDefinitions,
                     selectedTemplateType: _selectedTemplateType,
@@ -228,7 +262,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   }
 }
 
-class _PortraitSelectorLayout extends StatefulWidget {
+class _PortraitSelectorLayout extends StatelessWidget {
   const _PortraitSelectorLayout({
     required this.maxHeight,
     required this.preview,
@@ -244,36 +278,21 @@ class _PortraitSelectorLayout extends StatefulWidget {
   final ValueChanged<TemplateDefinition> onTemplateSelected;
 
   @override
-  State<_PortraitSelectorLayout> createState() => _PortraitSelectorLayoutState();
-}
-
-class _PortraitSelectorLayoutState extends State<_PortraitSelectorLayout> {
-  bool _isDetailPanelExpanded = true;
-
-  @override
   Widget build(BuildContext context) {
-    final expandedSheetHeight = widget.maxHeight * 0.38;
+    final sheetHeight = maxHeight * _templateSelectorScreenFraction;
 
     return Column(
       children: [
-        Expanded(child: widget.preview),
+        Expanded(child: preview),
         ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          child: AnimatedContainer(
-            duration: _bottomSheetAnimationDuration,
-            curve: Curves.easeOutCubic,
-            height: _isDetailPanelExpanded
-                ? expandedSheetHeight
-                : _bottomSheetCollapsedHeight,
+          child: SizedBox(
+            height: sheetHeight,
             child: _CategoryDetailPanel(
-              templateDefinitions: widget.templateDefinitions,
-              selectedTemplateType: widget.selectedTemplateType,
-              onTemplateSelected: widget.onTemplateSelected,
+              templateDefinitions: templateDefinitions,
+              selectedTemplateType: selectedTemplateType,
+              onTemplateSelected: onTemplateSelected,
               isBottomSheet: true,
-              isExpanded: _isDetailPanelExpanded,
-              onToggle: () => setState(
-                () => _isDetailPanelExpanded = !_isDetailPanelExpanded,
-              ),
             ),
           ),
         ),
@@ -302,31 +321,8 @@ class _DevicePreviewSection extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFE8EDFF), Color(0xFFF1F5F9), Color(0xFFE0F2FE)],
-                ),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.65)),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.08),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    return previewBuilder(constraints);
-                  },
-                ),
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) => previewBuilder(constraints),
             ),
           ),
         ),
@@ -351,16 +347,12 @@ class _CategoryDetailPanel extends StatelessWidget {
     required this.selectedTemplateType,
     required this.onTemplateSelected,
     required this.isBottomSheet,
-    this.isExpanded = true,
-    this.onToggle,
   });
 
   final List<TemplateDefinition> templateDefinitions;
   final int selectedTemplateType;
   final ValueChanged<TemplateDefinition> onTemplateSelected;
   final bool isBottomSheet;
-  final bool isExpanded;
-  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -386,133 +378,11 @@ class _CategoryDetailPanel extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (isBottomSheet)
-            _BottomSheetToggle(
-              isExpanded: isExpanded,
-              onTap: onToggle,
-            ),
-          Expanded(
-            child: IgnorePointer(
-              ignoring: isBottomSheet && !isExpanded,
-              child: TemplateSelectionPanel(
-                templates: templateDefinitions,
-                selectedTemplateType: selectedTemplateType,
-                onSelected: onTemplateSelected,
-                isMobileLayout: isBottomSheet,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BottomSheetToggle extends StatelessWidget {
-  const _BottomSheetToggle({
-    required this.isExpanded,
-    this.onTap,
-  });
-
-  final bool isExpanded;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Center(
-            child: AnimatedRotation(
-              turns: isExpanded ? 0 : 0.5,
-              duration: _bottomSheetAnimationDuration,
-              curve: Curves.easeInOutCubic,
-              child: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 28,
-                color: Color(0xFF64748B),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GradientSaveButton extends StatelessWidget {
-  const _GradientSaveButton({
-    required this.onTap,
-    required this.isLoading,
-  });
-
-  final VoidCallback onTap;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: isLoading ? null : onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF6366F1).withValues(alpha: 0.35),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isLoading)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                else ...[
-                  const Text(
-                    'Download',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.download_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+      child: TemplateSelectionPanel(
+        templates: templateDefinitions,
+        selectedTemplateType: selectedTemplateType,
+        onSelected: onTemplateSelected,
+        isMobileLayout: isBottomSheet,
       ),
     );
   }

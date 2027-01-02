@@ -13,9 +13,6 @@ class DashboardBottomNav extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final int itemCount;
 
-  static const _barColor = Color(0xFF1C1C1E);
-  static const _inactiveIcon = Color(0xFF8E8E93);
-  static const _activeForeground = Color(0xFF1C1C1E);
   static const _animDuration = Duration(milliseconds: 300);
 
   static const _items = [
@@ -40,6 +37,7 @@ class DashboardBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = itemCount.clamp(1, _items.length);
     final horizontal = DashboardContentInsets.pageHorizontal(context);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(horizontal.left, 0, horizontal.right, 12),
@@ -48,13 +46,19 @@ class DashboardBottomNav extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: _barColor,
+            color: Colors.white.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(40),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.22),
-                blurRadius: 24,
+                color: colorScheme.primary.withValues(alpha: 0.14),
+                blurRadius: 22,
                 offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -102,39 +106,46 @@ class _NavSlot extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static const _inactiveIcon = Color(0xFF94A3B8);
+
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        splashColor: Colors.white.withValues(alpha: 0.08),
-        highlightColor: Colors.white.withValues(alpha: 0.05),
-        child: AnimatedContainer(
-          duration: DashboardBottomNav._animDuration,
-          curve: Curves.easeOutCubic,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          height: 48,
-          decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(26),
-          ),
-          alignment: Alignment.center,
-          child: selected ? _selectedContent() : _inactiveIcon(),
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: DashboardBottomNav._animDuration,
+        curve: Curves.easeOutCubic,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        height: 48,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          gradient: selected
+              ? LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    primary.withValues(alpha: 0.2),
+                    const Color(0xFF8B5CF6).withValues(alpha: 0.14),
+                  ],
+                )
+              : null,
+          color: selected ? null : Colors.transparent,
+          border: selected
+              ? Border.all(color: primary.withValues(alpha: 0.22))
+              : null,
         ),
+        alignment: Alignment.center,
+        child: selected
+            ? _selectedContent(primary)
+            : Icon(data.icon, size: 22, color: _inactiveIcon),
       ),
     );
   }
 
-  Widget _inactiveIcon() {
-    return Icon(
-      data.icon,
-      size: 22,
-      color: DashboardBottomNav._inactiveIcon,
-    );
-  }
-
-  Widget _selectedContent() {
+  Widget _selectedContent(Color primary) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: FittedBox(
@@ -142,19 +153,15 @@ class _NavSlot extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              data.selectedIcon,
-              size: 20,
-              color: DashboardBottomNav._activeForeground,
-            ),
+            Icon(data.selectedIcon, size: 20, color: primary),
             const SizedBox(width: 5),
             Text(
               data.label,
               maxLines: 1,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: DashboardBottomNav._activeForeground,
+                fontWeight: FontWeight.w700,
+                color: primary,
                 letterSpacing: -0.15,
                 height: 1,
               ),

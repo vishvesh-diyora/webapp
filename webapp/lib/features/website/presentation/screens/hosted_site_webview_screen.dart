@@ -5,11 +5,9 @@ class HostedSiteWebViewScreen extends StatefulWidget {
   const HostedSiteWebViewScreen({
     super.key,
     required this.url,
-    required this.title,
   });
 
   final String url;
-  final String title;
 
   @override
   State<HostedSiteWebViewScreen> createState() => _HostedSiteWebViewScreenState();
@@ -40,38 +38,95 @@ class _HostedSiteWebViewScreenState extends State<HostedSiteWebViewScreen> {
       ..loadRequest(Uri.parse(widget.url));
   }
 
+  void _close() {
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFF),
-      appBar: AppBar(
-        title: Text(
-          widget.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
-        elevation: 0,
-        surfaceTintColor: Colors.white,
-        actions: [
-          IconButton(
-            tooltip: 'Reload',
-            onPressed: () => _controller.reload(),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: _controller),
-          if (_loading)
-            const LinearProgressIndicator(
-              minHeight: 2,
-              backgroundColor: Color(0xFFE2E8F0),
-              color: Color(0xFF6366F1),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            WebViewWidget(controller: _controller),
+            if (_loading)
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: LinearProgressIndicator(
+                  minHeight: 2,
+                  backgroundColor: Color(0xFFE2E8F0),
+                  color: Color(0xFF6366F1),
+                ),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0),
+                      Colors.white.withValues(alpha: 0.92),
+                      Colors.white,
+                    ],
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _close,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Ink(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.close_rounded, color: Colors.white, size: 26),
+                              SizedBox(width: 8),
+                              Text(
+                                'Close',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

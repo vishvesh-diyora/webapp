@@ -3,14 +3,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:webapp/core/services/preferences_service.dart';
 import 'package:webapp/features/website/data/repositories/local_hosted_site_repository.dart';
+import 'package:webapp/features/website/data/repositories/local_pending_website_repository.dart';
 import 'package:webapp/features/website/data/repositories/local_website_repository.dart';
 import 'package:webapp/features/website/domain/repositories/hosted_site_repository.dart';
+import 'package:webapp/features/website/domain/repositories/pending_website_repository.dart';
 import 'package:webapp/core/constants/app_constants.dart';
 import 'package:webapp/features/dashboard/tabs/home_configurator_tab.dart';
 import 'package:webapp/features/website/domain/repositories/website_repository.dart';
 import 'package:webapp/features/website/presentation/bloc/my_websites_bloc.dart';
 import 'package:webapp/features/website/presentation/screens/my_websites_screen.dart';
 import 'package:webapp/features/dashboard/tabs/profile_settings_tab.dart';
+import 'package:webapp/features/dashboard/dashboard_navigation.dart';
 import 'package:webapp/features/dashboard/widgets/dashboard_ambient_background.dart';
 import 'package:webapp/features/dashboard/widgets/dashboard_bottom_nav.dart';
 
@@ -27,11 +30,46 @@ class _DashboardShellState extends State<DashboardShell> {
 
   int _currentIndex = 0;
   late final PageController _pageController = PageController(initialPage: 0);
+  DashboardNavigation? _dashboardNavigation;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nav = DashboardNavigationScope.of(context);
+    if (identical(nav, _dashboardNavigation)) return;
+    _dashboardNavigation?.removeListener(_onNavigationRequest);
+    _dashboardNavigation = nav;
+    _dashboardNavigation!.addListener(_onNavigationRequest);
+  }
 
   @override
   void dispose() {
+    _dashboardNavigation?.removeListener(_onNavigationRequest);
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _onNavigationRequest() {
+    final nav = _dashboardNavigation;
+    if (nav == null) return;
+    final (tabIndex, message) = nav.consumeRequest();
+    if (tabIndex == null && message == null) return;
+
+    if (tabIndex != null && tabIndex != _currentIndex) {
+      setState(() => _currentIndex = tabIndex);
+      _pageController.jumpToPage(tabIndex);
+    } else if (tabIndex != null) {
+      _pageController.jumpToPage(tabIndex);
+    }
+
+    if (message != null && message.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      });
+    }
   }
 
   void _onTabSelected(int index) {
@@ -97,32 +135,49 @@ class _DashboardShellState extends State<DashboardShell> {
   }
 }
 
-class AppProviders extends StatelessWidget {
+class AppProviders extends StatefulWidget {
   const AppProviders({super.key, required this.child});
 
   final Widget child;
+
+  @override
+  State<AppProviders> createState() => _AppProvidersState();
+}
+
+class _AppProvidersState extends State<AppProviders> {
+  final DashboardNavigation _dashboardNavigation = DashboardNavigation();
 
   @override
   Widget build(BuildContext context) {
     final prefs = PreferencesService.shared;
     final repository = LocalWebsiteRepository(prefs);
     final hostedSiteRepository = LocalHostedSiteRepository(prefs);
+    final pendingWebsiteRepository = LocalPendingWebsiteRepository(prefs);
 
-    return MultiRepositoryProvider(
-      providers: [
-        RepositoryProvider<WebsiteRepository>.value(value: repository),
-        RepositoryProvider<HostedSiteRepository>.value(value: hostedSiteRepository),
-      ],
-      child: MultiBlocProvider(
+    return DashboardNavigationScope(
+      navigation: _dashboardNavigation,
+      child: MultiRepositoryProvider(
         providers: [
-          BlocProvider(
-            create: (_) => MyWebsitesBloc(
-              repository: repository,
-              hostedSiteRepository: hostedSiteRepository,
-            ),
+          RepositoryProvider<WebsiteRepository>.value(value: repository),
+          RepositoryProvider<HostedSiteRepository>.value(
+            value: hostedSiteRepository,
+          ),
+          RepositoryProvider<PendingWebsiteRepository>.value(
+            value: pendingWebsiteRepository,
           ),
         ],
-        child: child,
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (_) => MyWebsitesBloc(
+                repository: repository,
+                hostedSiteRepository: hostedSiteRepository,
+                pendingWebsiteRepository: pendingWebsiteRepository,
+              ),
+            ),
+          ],
+          child: widget.child,
+        ),
       ),
     );
   }

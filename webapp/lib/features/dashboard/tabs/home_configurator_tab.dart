@@ -48,35 +48,35 @@ class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
     ),
   ];
 
-  static const _categories = [
+  static final _categories = [
     _CategoryData(
       type: CategoryType.ecommerce,
-      title: 'Ecommerce Or Shopping',
-      gradient: [Color(0xFF10B981), Color(0xFF34D399)],
+      title: CategoryType.homeTitle(CategoryType.ecommerce),
+      gradient: const [Color(0xFF10B981), Color(0xFF34D399)],
       icon: Icons.shopping_bag_outlined,
     ),
     _CategoryData(
       type: CategoryType.restaurantMenu,
-      title: 'Restaurant Menu',
-      gradient: [Color(0xFFF59E0B), Color(0xFFFBBF24)],
+      title: CategoryType.homeTitle(CategoryType.restaurantMenu),
+      gradient: const [Color(0xFFF59E0B), Color(0xFFFBBF24)],
       icon: Icons.restaurant_menu,
     ),
     _CategoryData(
       type: CategoryType.businessProfile,
-      title: 'Business Profile',
-      gradient: [Color(0xFF0EA5E9), Color(0xFF38BDF8)],
+      title: CategoryType.homeTitle(CategoryType.businessProfile),
+      gradient: const [Color(0xFF0EA5E9), Color(0xFF38BDF8)],
       icon: Icons.business_center_outlined,
     ),
     _CategoryData(
       type: CategoryType.portfolio,
-      title: 'Portfolio',
-      gradient: [Color(0xFF6366F1), Color(0xFF818CF8)],
-      icon: Icons.work_outline_rounded,
+      title: CategoryType.homeTitle(CategoryType.portfolio),
+      gradient: const [Color(0xFF6366F1), Color(0xFF818CF8)],
+      icon: Icons.person_outline_rounded,
     ),
     _CategoryData(
       type: CategoryType.giftReveal,
-      title: 'Gift Reveal',
-      gradient: [Color(0xFFEC4899), Color(0xFFF472B6)],
+      title: CategoryType.homeTitle(CategoryType.giftReveal),
+      gradient: const [Color(0xFFEC4899), Color(0xFFF472B6)],
       icon: Icons.card_giftcard_outlined,
     ),
   ];
@@ -114,13 +114,15 @@ class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
                     );
                   }
                   return SizedBox(
-                    height: _mobileBannerHeight(screenWidth),
+                    height:
+                        _mobileBannerHeight(screenWidth) + _homeCardShadowMargin,
                     child: PageView.builder(
+                      clipBehavior: Clip.none,
                       controller: _bannerPageController,
                       itemCount: _banners.length,
                       itemBuilder: (context, index) {
                         return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          padding: const EdgeInsets.fromLTRB(6, 2, 6, 10),
                           child: _BannerCard(data: _banners[index]),
                         );
                       },
@@ -206,6 +208,24 @@ class _HomeConfiguratorTabState extends State<HomeConfiguratorTab> {
   }
 }
 
+const _homeBannerRadius = 16.0;
+
+/// Room below/around cards so [BoxShadow] is not clipped by [PageView] / slivers.
+const _homeCardShadowMargin = 12.0;
+
+final _homeElevatedShadow = [
+  BoxShadow(
+    color: Colors.black.withValues(alpha: 0.08),
+    blurRadius: 16,
+    offset: const Offset(0, 6),
+  ),
+  BoxShadow(
+    color: Colors.black.withValues(alpha: 0.04),
+    blurRadius: 6,
+    offset: const Offset(0, 2),
+  ),
+];
+
 class _BannerData {
   const _BannerData({
     required this.title,
@@ -225,8 +245,6 @@ class _BannerCard extends StatelessWidget {
   final _BannerData data;
   final bool compact;
 
-  Color get _shadowColor => data.gradient.last;
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -236,22 +254,11 @@ class _BannerCard extends StatelessWidget {
             ? constraints.maxHeight
             : SiteBannerLayout.heightForWidth(width);
 
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: _shadowColor.withValues(alpha: 0.35),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              height: height,
-              width: width,
+        final content = ClipRRect(
+          borderRadius: BorderRadius.circular(_homeBannerRadius),
+          child: SizedBox(
+            height: height,
+            width: width,
               child: Stack(
                 clipBehavior: Clip.antiAlias,
                 children: [
@@ -383,7 +390,14 @@ class _BannerCard extends StatelessWidget {
                 ],
               ),
             ),
+        );
+
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(_homeBannerRadius),
+            boxShadow: _homeElevatedShadow,
           ),
+          child: content,
         );
       },
     );
@@ -458,7 +472,10 @@ class _WideBannerRow extends StatelessWidget {
           for (var i = 0; i < banners.length; i++) ...[
             if (i > 0) const SizedBox(width: 12),
             Expanded(
-              child: _BannerCard(data: banners[i], compact: compact),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _BannerCard(data: banners[i], compact: compact),
+              ),
             ),
           ],
         ],
@@ -487,63 +504,68 @@ class _CategoryListTile extends StatelessWidget {
   const _CategoryListTile({required this.data});
   final _CategoryData data;
 
+  static const _radius = 18.0;
+  static const _iconRadius = 16.0;
+
+  static final _iconShadow = [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.12),
+      blurRadius: 8,
+      offset: const Offset(0, 3),
+    ),
+  ];
+
+  void _openCategory(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoryDetailScreen(
+          categoryType: data.type,
+          initialDocument: data.template,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => CategoryDetailScreen(
-                categoryType: data.type,
-                initialDocument: data.template,
-              ),
-            ),
-          );
-        },
-        borderRadius: BorderRadius.circular(18),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: Colors.white.withValues(alpha: 0.92),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: data.gradient.first.withValues(alpha: 0.12),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(_radius),
+        boxShadow: _homeElevatedShadow,
+      ),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.92),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_radius),
+          side: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
+        child: InkWell(
+          onTap: () => _openCategory(context),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
+                DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: data.gradient,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: data.gradient.last.withValues(alpha: 0.35),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(_iconRadius),
+                    boxShadow: _iconShadow,
                   ),
-                  child: Icon(data.icon, color: Colors.white, size: 26),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(_iconRadius),
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: data.gradient,
+                        ),
+                      ),
+                      child: Icon(data.icon, color: Colors.white, size: 26),
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -552,11 +574,15 @@ class _CategoryListTile extends StatelessWidget {
                     children: [
                       Text(
                         data.title,
+                        maxLines: 2,
+                        softWrap: true,
+                        overflow: TextOverflow.clip,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
                           letterSpacing: -0.2,
                           color: Color(0xFF0F172A),
+                          height: 1.2,
                         ),
                       ),
                       const SizedBox(height: 4),

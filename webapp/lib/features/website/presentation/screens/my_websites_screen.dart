@@ -4,12 +4,16 @@ import 'package:webapp/core/constants/app_constants.dart';
 import 'package:webapp/core/domain/category_type.dart';
 import 'package:webapp/features/dashboard/dashboard_content_insets.dart';
 import 'package:webapp/features/dashboard/widgets/dashboard_page_header.dart';
+import 'package:webapp/features/dashboard/data/category_templates_data.dart';
+import 'package:webapp/features/export/export_document_resolver.dart';
 import 'package:webapp/features/website/domain/entities/hosted_site_link.dart';
+import 'package:webapp/features/website/domain/entities/pending_website_order.dart';
 import 'package:webapp/features/website/domain/entities/website_document.dart';
 import 'package:webapp/features/website/domain/site_url_utils.dart';
 import 'package:webapp/features/website/presentation/bloc/my_websites_bloc.dart';
 import 'package:webapp/features/website/presentation/hosted_site_opener.dart';
 import 'package:webapp/features/dashboard/screens/category_detail_screen.dart';
+import 'package:webapp/features/dashboard/widgets/slide_push_route.dart';
 
 class MyWebsitesScreen extends StatelessWidget {
   const MyWebsitesScreen({super.key});
@@ -52,8 +56,10 @@ class MyWebsitesScreen extends StatelessWidget {
 
   static String _headerSubtitle(MyWebsitesState state) {
     if (state is MyWebsitesReady) {
-      if (state.hostedSites.isEmpty && state.websites.isEmpty) {
-        return 'Add a live URL to preview your site or open its admin panel.';
+      if (state.hostedSites.isEmpty &&
+          state.websites.isEmpty &&
+          state.pendingOrders.isEmpty) {
+        return 'Add a live URL to open its admin panel from here.';
       }
       return _subtitle(state);
     }
@@ -95,8 +101,9 @@ class MyWebsitesScreen extends StatelessWidget {
     if (state is MyWebsitesReady) {
       final hasProjects = state.websites.isNotEmpty;
       final hasHosted = state.hostedSites.isNotEmpty;
+      final hasPending = state.pendingOrders.isNotEmpty;
 
-      if (!hasProjects && !hasHosted) {
+      if (!hasProjects && !hasHosted && !hasPending) {
         return [
           const SliverFillRemaining(
             hasScrollBody: false,
@@ -106,73 +113,112 @@ class MyWebsitesScreen extends StatelessWidget {
       }
 
       return [
-          if (hasHosted) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 10),
-                child: Text(
-                  'LIVE WEBSITES',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: Colors.grey.shade600,
-                  ),
+        if (hasPending) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 10),
+              child: Text(
+                'PENDING WEBSITES',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: Colors.grey.shade600,
                 ),
               ),
             ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                gutter,
-                0,
-                gutter,
-                hasProjects ? 8 : DashboardContentInsets.scrollBottomClearance(context),
-              ),
-              sliver: SliverList.separated(
-                itemCount: state.hostedSites.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) =>
-                    _HostedSiteTile(site: state.hostedSites[index]),
-              ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              0,
+              gutter,
+              hasHosted || hasProjects
+                  ? 8
+                  : DashboardContentInsets.scrollBottomClearance(context),
             ),
-          ],
-          if (hasProjects) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 10),
-                child: Text(
-                  'YOUR PROJECTS',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: Colors.grey.shade600,
-                  ),
+            sliver: SliverList.separated(
+              itemCount: state.pendingOrders.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) =>
+                  _PendingWebsiteTile(order: state.pendingOrders[index]),
+            ),
+          ),
+        ],
+        if (hasHosted) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 10),
+              child: Text(
+                'LIVE WEBSITES',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: Colors.grey.shade600,
                 ),
               ),
             ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                gutter,
-                0,
-                gutter,
-                DashboardContentInsets.scrollBottomClearance(context),
-              ),
-              sliver: SliverList.separated(
-                itemCount: state.websites.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) =>
-                    _WebsiteTile(site: state.websites[index]),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              0,
+              gutter,
+              hasProjects
+                  ? 8
+                  : DashboardContentInsets.scrollBottomClearance(context),
+            ),
+            sliver: SliverList.separated(
+              itemCount: state.hostedSites.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) =>
+                  _HostedSiteTile(site: state.hostedSites[index]),
+            ),
+          ),
+        ],
+        if (hasProjects) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 10),
+              child: Text(
+                'YOUR PROJECTS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: Colors.grey.shade600,
+                ),
               ),
             ),
-          ],
-        ];
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              0,
+              gutter,
+              DashboardContentInsets.scrollBottomClearance(context),
+            ),
+            sliver: SliverList.separated(
+              itemCount: state.websites.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) =>
+                  _WebsiteTile(site: state.websites[index]),
+            ),
+          ),
+        ],
+      ];
     }
     return const [SliverToBoxAdapter(child: SizedBox.shrink())];
   }
 
   static String _subtitle(MyWebsitesReady state) {
     final parts = <String>[];
+    if (state.pendingOrders.isNotEmpty) {
+      parts.add(
+        '${state.pendingOrders.length} pending',
+      );
+    }
     if (state.hostedSites.isNotEmpty) {
       parts.add(
         '${state.hostedSites.length} live ${state.hostedSites.length == 1 ? 'site' : 'sites'}',
@@ -189,6 +235,7 @@ class MyWebsitesScreen extends StatelessWidget {
   }
 
   static Future<void> _showAddWebsiteSheet(BuildContext context) async {
+    final bloc = context.read<MyWebsitesBloc>();
     final urlController = TextEditingController();
     String? errorText;
 
@@ -259,47 +306,110 @@ class MyWebsitesScreen extends StatelessWidget {
                       style: TextStyle(color: Color(0xFF64748B), height: 1.4),
                     ),
                     const SizedBox(height: 18),
-                    TextField(
-                      controller: urlController,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        labelText: 'Website URL',
-                        hintText: 'Add your website url here',
-                        errorText: errorText,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    SizedBox(
+                      height: 60,
+                      child: TextField(
+                        controller: urlController,
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        textInputAction: TextInputAction.done,
+                        decoration: InputDecoration(
+                          labelText: 'Website URL',
+                          hintText: 'Add your website url here',
+                          errorText: errorText,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 18,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF6366F1),
+                              width: 1.5,
+                            ),
+                          ),
+                          errorBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFEF4444),
+                            ),
+                          ),
+                          focusedErrorBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFEF4444),
+                              width: 1.5,
+                            ),
+                          ),
                         ),
-                      ),
-                      onChanged: (_) {
-                        if (errorText != null) {
-                          setSheetState(() => errorText = null);
-                        }
-                      },
-                      onSubmitted: (_) => _saveHostedSite(
-                        sheetContext,
-                        urlController.text,
-                        (msg) => setSheetState(() => errorText = msg),
+                        onChanged: (_) {
+                          if (errorText != null) {
+                            setSheetState(() => errorText = null);
+                          }
+                        },
+                        onSubmitted: (_) => _saveHostedSite(
+                          bloc: bloc,
+                          closeSheet: () => Navigator.pop(sheetContext),
+                          url: urlController.text,
+                          setError: (msg) => setSheetState(() => errorText = msg),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    FilledButton(
-                      onPressed: () => _saveHostedSite(
-                        sheetContext,
-                        urlController.text,
-                        (msg) => setSheetState(() => errorText = msg),
-                      ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: const Color(0xFF4F46E5),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => _saveHostedSite(
+                            bloc: bloc,
+                            closeSheet: () => Navigator.pop(sheetContext),
+                            url: urlController.text,
+                            setError: (msg) =>
+                                setSheetState(() => errorText = msg),
+                          ),
+                          borderRadius: BorderRadius.circular(25),
+                          child: Ink(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                              borderRadius: BorderRadius.circular(25),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF6366F1,
+                                  ).withValues(alpha: 0.35),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Save website',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                      child: const Text(
-                        'Save website',
-                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -314,17 +424,19 @@ class MyWebsitesScreen extends StatelessWidget {
     urlController.dispose();
   }
 
-  static void _saveHostedSite(
-    BuildContext context,
-    String url,
-    void Function(String) setError,
-  ) {
+  static void _saveHostedSite({
+    required MyWebsitesBloc bloc,
+    required VoidCallback closeSheet,
+    required String url,
+    required void Function(String) setError,
+  }) {
     if (!isValidSiteUrlInput(url)) {
       setError('Enter a valid website address.');
       return;
     }
-    context.read<MyWebsitesBloc>().add(HostedSiteAdded(url: url));
-    Navigator.pop(context);
+    FocusManager.instance.primaryFocus?.unfocus();
+    closeSheet();
+    bloc.add(HostedSiteAdded(url: url));
   }
 }
 
@@ -374,15 +486,127 @@ class _AddWebsiteTextButton extends StatelessWidget {
   }
 }
 
+class _PendingWebsiteTile extends StatelessWidget {
+  const _PendingWebsiteTile({required this.order});
+
+  final PendingWebsiteOrder order;
+
+  void _openCheckout(BuildContext context) {
+    final document = CategoryTemplatesData.byTypeAndTemplateType(
+      order.categoryType,
+      order.templateType,
+    );
+    if (document == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Template not found for this order.')),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      slidePushRoute<void>(
+        page: TemplateCheckoutScreen(
+          categoryType: order.categoryType,
+          document: ExportDocumentResolver.ensureFullContent(document),
+          templateName: order.templateName,
+          pendingOrderId: order.id,
+          primaryActionLabel: 'Remind Again',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openCheckout(context),
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: Colors.white.withValues(alpha: 0.94),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFF59E0B), Color(0xFFFBBF24)],
+                    ),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.schedule_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Pending Website',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${order.categoryTitle} · ${order.templateName} (#${order.templateType})',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF64748B),
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Color(0xFF94A3B8),
+                    size: 22,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HostedSiteTile extends StatelessWidget {
   const _HostedSiteTile({required this.site});
 
   final HostedSiteLink site;
 
-  void _open(BuildContext context, {required bool admin}) {
+  void _openSite(BuildContext context, {required bool admin}) {
     final url = admin ? siteAdminUrl(site.url) : site.url;
-    final title = admin ? '${site.displayName} · Admin' : site.displayName;
-    openHostedSiteUrl(context, url: url, title: title);
+    openHostedSiteUrl(context, url: url);
   }
 
   @override
@@ -492,7 +716,7 @@ class _HostedSiteTile extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _open(context, admin: false),
+                  onPressed: () => _openSite(context, admin: false),
                   icon: const Icon(Icons.visibility_outlined, size: 18),
                   label: const Text('Preview'),
                   style: OutlinedButton.styleFrom(
@@ -508,7 +732,7 @@ class _HostedSiteTile extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => _open(context, admin: true),
+                  onPressed: () => _openSite(context, admin: true),
                   icon: const Icon(
                     Icons.admin_panel_settings_outlined,
                     size: 18,
@@ -605,7 +829,7 @@ class _EmptyWebsitesPlaceholder extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
             child: Text(
-              'Create your first site from the Home tab, then it will show up here.',
+              'Create your first website from the Home tab. Once your website is live, it will appear here.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: const Color(0xFF64748B),

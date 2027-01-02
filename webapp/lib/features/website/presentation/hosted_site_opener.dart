@@ -13,7 +13,6 @@ bool _useInAppWebView() {
 Future<void> openHostedSiteUrl(
   BuildContext context, {
   required String url,
-  String? title,
 }) async {
   final uri = Uri.parse(url);
 
@@ -29,12 +28,10 @@ Future<void> openHostedSiteUrl(
 
   if (_useInAppWebView()) {
     if (!context.mounted) return;
-    await Navigator.of(context).push(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => HostedSiteWebViewScreen(
-          url: url,
-          title: title ?? url,
-        ),
+        fullscreenDialog: true,
+        builder: (_) => HostedSiteWebViewScreen(url: url),
       ),
     );
     return;
